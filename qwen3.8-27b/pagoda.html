@@ -1,476 +1,389 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pagoda in the Garden · Voxel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voxel Pagoda Garden</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#0b1020}
-canvas{display:block}
-#cap{position:fixed;left:14px;bottom:12px;color:rgba(255,255,255,.55);font:12px/1.4 ui-monospace,monospace;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.4);z-index:2}
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; left: 14px; top: 12px; font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 13px; color: rgba(255,255,255,0.85);
+    background: rgba(0,0,0,0.35); padding: 6px 10px; border-radius: 8px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  }
 </style>
 </head>
 <body>
-<div id="cap">voxel pagoda · garden — camera slowly orbits</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128.min.js"></script>
+<div id="hud">Voxel Pagoda &middot; cherry-blossom garden &middot; slow orbit</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(function(){
-'use strict';
+"use strict";
 
-/* ---- voxel data ---- */
-var T=[], S=[], WA=[], G=[], F=[];
-function add(a,x,y,z,sx,sy,sz,c){a.push({x:x,y:y,z:z,sx:sx,sy:sy,sz:sz,c:c});}
-function hf(v){v=v-Math.floor(v);return v;}
-function hash2(x,z){return hf(Math.sin(x*127.1+z*311.7)*43758.5453123);}
-function idx(arr,f){return arr[Math.min(arr.length-1,(f*arr.length)|0)];}
-
-/* ---- colors ---- */
-var stone='#9aa3b2', stoneDark='#7d8798';
-var vermilion='#c13a2b';
-var roof='#a8352c', roofBright='#e8853c';
-var wall='#f4e4c2', pillar='#c02c33', win='#3a2414', door='#f0a03a';
-var gold='#f2b53d', glow='#ff8b3b';
-var trunk='#5b422c';
-var pineD='#2f6337', pineM='#3f7a45', pineL='#549459';
-var autumnM='#e07f31';
-var greenD='#3f8f46', greenL='#57a25c';
-var bamboo='#7fa84a', bambooLight='#9cc46b';
-var lanternBase='#8b949e', lanternCap='#6d7d92', lanternGlow='#ffb35c';
-var koi1c='#ff7b2f', koi2c='#fdf3e0';
-var grass=['#5e9c41','#69a84b','#78b056','#86bd60'];
-var sand=['#d9b26a','#c9a057','#e6c27a'];
-var stoneRim=['#77879c','#6d7d92'];
-var soil=['#6b5540','#5b452f','#745c44'];
-var cherryPink=['#f4a7c1','#f9c9dc','#fdf1f6','#e8759e'];
-var flowerColors=['#d6599f','#f2c94c','#f7f4fa','#f08b3c','#9b5fc4'];
-
-/* ---- terrain (island) ---- */
-var x,y,z,r,d,f,col,dx,dy,dz;
-for(x=-22;x<=22;x++)for(z=-22;z<=22;z++){
-  r=Math.hypot(x,z);
-  if(r>21.5) continue;
-  d=Math.hypot(x-11,z-13);
-  f=hash2(x,z);
-  if(d<3.6){ add(WA,x,0.3,z,1,0.6,1,idx(['#4a86c8','#5a95d2','#3f7cb8'],f)); continue; }
-  if(d<4.6) col=idx(stoneRim,f);
-  else if(x>=-1&&x<=1&&z>=16&&z<=21) col=idx(sand,f);
-  else {
-    if(f<0.08) col='#4c7f36';
-    else if(f<0.13) col='#93c76e';
-    else col=idx(grass,f);
-  }
-  add(T,x,0.5,z,1,1,1,col);
-  if(r>19.5) add(T,x,-0.5,z,1,1,1,idx(soil,f));
-}
-
-/* ---- pagoda platforms ---- */
-for(x=-9;x<=9;x++)for(z=-9;z<=9;z++){
-  var isRing=(x===-9||x===9||z===-9||z===9);
-  add(S,x,1.5,z,1,1,1,isRing?vermilion:stone);
-}
-for(x=-8;x<=8;x++)for(z=-8;z<=8;z++){
-  var isRing=(x===-8||x===8||z===-8||z===8);
-  add(S,x,2.5,z,1,1,1,isRing?vermilion:stone);
-}
-for(x=-7;x<=7;x++)for(z=-7;z<=7;z++){
-  var isRing=(x===-7||x===7||z===-7||z===7);
-  add(S,x,3.5,z,1,1,1,isRing?vermilion:stone);
-}
-
-/* ---- railing on P3 ---- */
-for(x=-7;x<=7;x++)for(z=-7;z<=7;z++){
-  if(x===-7||x===7||z===-7||z===7) add(S,x,4.5,z,1,1,1,stoneDark);
-}
-
-/* ---- steps ---- */
-for(x=-4;x<=4;x++)for(z=10;z<=11;z++) add(S,x,1.5,z,1,1,1,stone);
-for(x=-3;x<=3;x++)for(z=12;z<=13;z++) add(S,x,2,z,1,2,1,stone);
-for(x=-2;x<=2;x++)for(z=14;z<=15;z++) add(S,x,2.5,z,1,3,1,stone);
-
-/* ---- tier 1 wall (y4..8) ---- */
-for(x=-4;x<=4;x++)for(z=-4;z<=4;z++){
-  var isRing=(Math.abs(x)===4||Math.abs(z)===4);
-  if(!isRing) continue;
-  var isPillar=(Math.abs(x)===4&&Math.abs(z)===4);
-  var isWindow=(Math.abs(x)===3&&Math.abs(z)===4)||(Math.abs(z)===3&&Math.abs(x)===4);
-  var isDoor=(Math.abs(z)===4&&x===0);
-  var col;
-  if(isPillar) col=pillar;
-  else if(isWindow) col=win;
-  else if(isDoor) col=door;
-  else col=wall;
-  for(y=4;y<8;y++) add(S,x,y+0.5,z,1,1,1,col);
-}
-
-/* ---- roof 1 (L0 y8..9, L1 y9..10, L2 y10..11) ---- */
-for(x=-6;x<=6;x++)for(z=-6;z<=6;z++){
-  var isCorner=(Math.abs(x)===6&&Math.abs(z)===6);
-  add(S,x,8.5,z,1,1,1,isCorner?roofBright:roof);
-}
-for(x=-5;x<=5;x++)for(z=-5;z<=5;z++){
-  var isCorner=(Math.abs(x)===5&&Math.abs(z)===5);
-  add(S,x,9.5,z,1,1,1,isCorner?roofBright:roof);
-}
-for(x=-4;x<=4;x++)for(z=-4;z<=4;z++){
-  var isCorner=(Math.abs(x)===4&&Math.abs(z)===4);
-  add(S,x,10.5,z,1,1,1,isCorner?roofBright:roof);
-}
-
-/* ---- tier 2 wall (y11..15) ---- */
-for(x=-3;x<=3;x++)for(z=-3;z<=3;z++){
-  var isRing=(Math.abs(x)===3||Math.abs(z)===3);
-  if(!isRing) continue;
-  var isPillar=(Math.abs(x)===3&&Math.abs(z)===3);
-  var isWindow=(Math.abs(x)===2&&Math.abs(z)===3)||(Math.abs(z)===2&&Math.abs(x)===3);
-  var col;
-  if(isPillar) col=pillar;
-  else if(isWindow) col=win;
-  else col=wall;
-  for(y=11;y<15;y++) add(S,x,y+0.5,z,1,1,1,col);
-}
-
-/* ---- roof 2 (L0 y15..16, L1 y16..17, L2 y17..18) ---- */
-for(x=-5;x<=5;x++)for(z=-5;z<=5;z++){
-  var isCorner=(Math.abs(x)===5&&Math.abs(z)===5);
-  add(S,x,15.5,z,1,1,1,isCorner?roofBright:roof);
-}
-for(x=-4;x<=4;x++)for(z=-4;z<=4;z++){
-  var isCorner=(Math.abs(x)===4&&Math.abs(z)===4);
-  add(S,x,16.5,z,1,1,1,isCorner?roofBright:roof);
-}
-for(x=-3;x<=3;x++)for(z=-3;z<=3;z++){
-  var isCorner=(Math.abs(x)===3&&Math.abs(z)===3);
-  add(S,x,17.5,z,1,1,1,isCorner?roofBright:roof);
-}
-
-/* ---- tier 3 wall (y18..22) ---- */
-for(x=-2;x<=2;x++)for(z=-2;z<=2;z++){
-  var isRing=(Math.abs(x)===2||Math.abs(z)===2);
-  if(!isRing) continue;
-  var isPillar=(Math.abs(x)===2&&Math.abs(z)===2);
-  var isWindow=(Math.abs(x)===1&&Math.abs(z)===2)||(Math.abs(z)===1&&Math.abs(x)===2);
-  var col;
-  if(isPillar) col=pillar;
-  else if(isWindow) col=win;
-  else col=wall;
-  for(y=18;y<22;y++) add(S,x,y+0.5,z,1,1,1,col);
-}
-
-/* ---- roof 3 (L0 y22..23, L1 y23..24, L2 y24..25) ---- */
-for(x=-4;x<=4;x++)for(z=-4;z<=4;z++){
-  var isCorner=(Math.abs(x)===4&&Math.abs(z)===4);
-  add(S,x,22.5,z,1,1,1,isCorner?roofBright:roof);
-}
-for(x=-3;x<=3;x++)for(z=-3;z<=3;z++){
-  var isCorner=(Math.abs(x)===3&&Math.abs(z)===3);
-  add(S,x,23.5,z,1,1,1,isCorner?roofBright:roof);
-}
-for(x=-2;x<=2;x++)for(z=-2;z<=2;z++){
-  var isCorner=(Math.abs(x)===2&&Math.abs(z)===2);
-  add(S,x,24.5,z,1,1,1,isCorner?roofBright:roof);
-}
-
-/* ---- finial ---- */
-add(S,0,25.5,0,1,1,1,gold);
-add(S,0,26.5,0,1,1,1,gold);
-add(G,0,27.5,0,1,1,1,glow);
-
-/* ---- cherry A: trunk + canopy ---- */
-for(y=1;y<5;y++) add(S,-9,y+0.5,12,1,1,1,trunk);
-for(dy=-1;dy<3;dy++){
-  for(dx=-4;dx<=4;dx++)for(dz=-4;dz<=4;dz++){
-    var r=dx*dx+dz*dz+dy*dy*2;
-    if(r<16) add(S,-9+dx,6.5+dy,12+dz,1,1,1,idx(cherryPink,hash2(-9+dx,12+dz)));
-  }
-}
-
-/* ---- cherry B: trunk + canopy ---- */
-for(y=1;y<4;y++) add(S,14,y+0.5,3,1,1,1,trunk);
-for(dy=-1;dy<3;dy++){
-  for(dx=-3;dx<=3;dx++)for(dz=-3;dz<=3;dz++){
-    var r=dx*dx+dz*dz+dy*dy*2;
-    if(r<9) add(S,14+dx,5.5+dy,3+dz,1,1,1,idx(cherryPink,hash2(14+dx,3+dz)));
-  }
-}
-
-/* ---- pine (tall) ---- */
-for(y=1;y<4;y++) add(S,10,y+0.5,-12,1,1,1,trunk);
-for(dx=-3;dx<=3;dx++)for(dz=-3;dz<=3;dz++){
-  if(dx*dx+dz*dz<11) add(S,10+dx,4.5,-12+dz,1,1,1,pineD);
-}
-for(dx=-2;dx<=2;dx++)for(dz=-2;dz<=2;dz++){
-  if(dx*dx+dz*dz<6) add(S,10+dx,5.5,-12+dz,1,1,1,pineM);
-}
-for(dx=-1;dx<=1;dx++)for(dz=-1;dz<=1;dz++){
-  if(dx*dx+dz*dz<3) add(S,10+dx,6.5,-12+dz,1,1,1,pineL);
-}
-add(S,10,7.5,-12,1,1,1,pineD);
-
-/* ---- pine 2 (small) ---- */
-for(y=1;y<3;y++) add(S,-14,y+0.5,3,1,1,1,trunk);
-for(dx=-2;dx<=2;dx++)for(dz=-2;dz<=2;dz++){
-  if(dx*dx+dz*dz<6) add(S,-14+dx,3.5,3+dz,1,1,1,pineD);
-}
-for(dx=-1;dx<=1;dx++)for(dz=-1;dz<=1;dz++){
-  if(dx*dx+dz*dz<3) add(S,-14+dx,4.5,3+dz,1,1,1,pineM);
-}
-add(S,-14,5.5,3,1,1,1,pineD);
-
-/* ---- autumn maple ---- */
-for(y=1;y<4;y++) add(S,-14,y+0.5,-12,1,1,1,trunk);
-for(dy=-1;dy<3;dy++){
-  for(dx=-3;dx<=3;dx++)for(dz=-3;dz<=3;dz++){
-    var r=dx*dx+dz*dz+dy*dy*2;
-    if(r<10) add(S,-14+dx,5+dy,-12+dz,1,1,1,autumnM);
-  }
-}
-
-/* ---- round green tree ---- */
-for(y=1;y<3;y++) add(S,3,y+0.5,-13,1,1,1,trunk);
-for(dy=-1;dy<3;dy++){
-  for(dx=-2;dx<=2;dx++)for(dz=-2;dz<=2;dz++){
-    if(dx*dx+dz*dz<6) add(S,3+dx,5+dy,-13+dz,1,1,1,greenD);
-  }
-}
-
-/* ---- bamboo ---- */
-var bambooCells=[[17,6],[18,6],[17,7],[18,7],[19,6]];
-for(var i=0;i<5;i++){
-  var bx=bambooCells[i][0], bz=bambooCells[i][1];
-  for(y=1;y<6;y++) add(S,bx,y+0.5,bz,1,1,1,bamboo);
-  add(S,bx,6.5,bz,1,1,1,bambooLight);
-  add(S,bx+1,4.5,bz,1,1,1,bambooLight);
-  add(S,bx-1,5.5,bz,1,1,1,bambooLight);
-}
-
-/* ---- shrubs ---- */
-var shrubCells=[[-16,9],[5,16],[-5,18],[-14,-14]];
-for(var i=0;i<4;i++){
-  var sx=shrubCells[i][0], sz=shrubCells[i][1];
-  add(S,sx,1.5,sz,1,1,1,greenD);
-  add(S,sx+1,1.5,sz,1,1,1,greenL);
-  add(S,sx-1,1.5,sz,1,1,1,greenL);
-  add(S,sx,1.5,sz+1,1,1,1,greenD);
-  add(S,sx,2.5,sz,1,1,1,greenD);
-  add(S,sx+1,2.5,sz,1,1,1,greenL);
-  add(S,sx-1,2.5,sz,1,1,1,greenL);
-  add(S,sx,2.5,sz+1,1,1,1,greenD);
-  add(S,sx,3.5,sz,0.6,0.6,0.6,'#d6599f');
-}
-
-/* ---- bridge ---- */
-for(x=7;x<=14;x++)for(z=12;z<=13;z++) add(S,x,1.5,z,1,1,1,stone);
-add(S,7,2.5,12,1,1,1,stoneDark);
-add(S,7,2.5,13,1,1,1,stoneDark);
-add(S,14,2.5,12,1,1,1,stoneDark);
-add(S,14,2.5,13,1,1,1,stoneDark);
-
-/* ---- lanterns ---- */
-var lanternCells=[[2,17],[-3,17],[15,10]];
-for(var i=0;i<3;i++){
-  var lx=lanternCells[i][0], lz=lanternCells[i][1];
-  add(S,lx,1.5,lz,1,1,1,lanternBase);
-  add(G,lx,2.5,lz,1,1,1,lanternGlow);
-  add(S,lx,3.5,lz,1,1,1,lanternCap);
-  add(S,lx,4.3,lz,0.6,0.6,0.6,lanternCap);
-}
-
-/* ---- flowers ---- */
-var flowerCells=[[3,18],[4,17],[-4,16],[-6,19],[5,19],[15,14],[16,12],[17,13],[2,16],[6,18],[-7,17],[14,15],[-11,17],[-12,16],[-13,14],[-14,16],[-15,15],[11,17],[13,17],[15,13],[-11,14],[-12,15],[-14,13],[-15,13],[-16,13],[15,12],[16,14],[-16,14]];
-for(var i=0;i<flowerCells.length;i++){
-  var fx=flowerCells[i][0], fz=flowerCells[i][1];
-  add(F,fx,1.1,fz,0.4,0.4,0.4,flowerColors[(hash2(fx,fz)*5)|0]);
-}
-
-/* ---- rocks ---- */
-add(S,16,1.5,-6,1.2,0.8,1.2,stoneDark);
-add(S,17,1.5,-5,1,0.6,1,stoneDark);
-add(S,-15,1.5,-12,1.2,0.8,1.2,stoneDark);
-add(S,-14,1.5,-11,1,0.6,1,stoneDark);
-
-/* ---- scene / camera ---- */
+var V = 2;
 var scene = new THREE.Scene();
-var matLamb = new THREE.MeshLambertMaterial({});
-var geo = new THREE.BoxGeometry(1,1,1);
+scene.background = new THREE.Color(0x87c3e8);
+scene.fog = new THREE.Fog(0xbfe3ee, 60, 160);
 
-function makeInstanced(arr, mat){
-  var count = arr.length;
-  var mesh = new THREE.InstancedMesh(geo, mat, count);
-  mesh.frustumCulled = false;
-  var m = new THREE.Matrix4();
-  var c = new THREE.Color();
-  for(var i=0;i<count;i++){
-    var b = arr[i];
-    m.makeScale(b.sx, b.sy, b.sz);
-    m.setPosition(b.x, b.y, b.z);
-    mesh.setMatrixAt(i, m);
-    c.set(b.c);
-    mesh.setColorAt(i, c);
-  }
-  mesh.instanceMatrix.needsUpdate = true;
-  if(mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  return mesh;
-}
-
-var meshT = makeInstanced(T, matLamb);
-meshT.receiveShadow = true;
-scene.add(meshT);
-
-var meshS = makeInstanced(S, matLamb);
-meshS.castShadow = true;
-meshS.receiveShadow = true;
-scene.add(meshS);
-
-var meshWA = makeInstanced(WA, matLamb);
-meshWA.receiveShadow = true;
-scene.add(meshWA);
-
-var meshG = makeInstanced(G, new THREE.MeshBasicMaterial({}));
-scene.add(meshG);
-
-var meshF = makeInstanced(F, matLamb);
-scene.add(meshF);
-
-/* ---- lights ---- */
-scene.add(new THREE.HemisphereLight(0x9fd2ff, 0xe8c089, 0.65));
-
-var sun = new THREE.DirectionalLight(0xffe0b0, 1.0);
-sun.position.set(26, 40, -18);
-sun.castShadow = true;
-sun.shadow.mapSize.width = 2048;
-sun.shadow.mapSize.height = 2048;
-sun.shadow.camera.left = -50;
-sun.shadow.camera.right = 50;
-sun.shadow.camera.top = 60;
-sun.shadow.camera.bottom = -60;
-sun.shadow.camera.near = 5;
-sun.shadow.camera.far = 120;
-sun.shadow.bias = -0.001;
-scene.add(sun);
-
-var doorLight = new THREE.PointLight(0xffa050, 1.0, 14);
-doorLight.position.set(0, 5, 10);
-scene.add(doorLight);
-
-var lantern1 = new THREE.PointLight(0xffb060, 0.8, 8);
-lantern1.position.set(2, 2.5, 17);
-scene.add(lantern1);
-
-var lantern2 = new THREE.PointLight(0xffb060, 0.8, 8);
-lantern2.position.set(-3, 2.5, 17);
-scene.add(lantern2);
-
-var lantern3 = new THREE.PointLight(0xffb060, 0.8, 8);
-lantern3.position.set(15, 2.5, 10);
-scene.add(lantern3);
-
-/* ---- sky / fog ---- */
-var c = document.createElement('canvas');
-c.width = 1; c.height = 512;
-var g = c.getContext('2d');
-var grad = g.createLinearGradient(0,0,0,512);
-grad.addColorStop(0, '#689dc9');
-grad.addColorStop(0.45, '#8fc3ea');
-grad.addColorStop(0.75, '#c9e0f5');
-grad.addColorStop(1, '#ffd9a8');
-g.fillStyle = grad;
-g.fillRect(0,0,1,512);
-var skyTex = new THREE.CanvasTexture(c);
-scene.background = skyTex;
-scene.fog = new THREE.Fog(0xffd9a8, 50, 130);
-
-/* ---- camera ---- */
-var camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 200);
-camera.position.set(42, 16, 0);
-camera.lookAt(0, 12, 0);
-
-/* ---- koi ---- */
-var koi1 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.5), new THREE.MeshLambertMaterial({color: koi1c}));
-koi1.position.set(11, 0.6, 13);
-scene.add(koi1);
-
-var koi2 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.5), new THREE.MeshLambertMaterial({color: koi2c}));
-koi2.position.set(9, 0.6, 13);
-scene.add(koi2);
-
-/* ---- petals ---- */
-var petals = [];
-for(var i=0;i<90;i++){
-  var a = hash2(i,0)*6.28;
-  var r = 5 + hash2(i,1)*15;
-  petals.push({
-    x: Math.cos(a)*r,
-    y: 12 + hash2(i,2)*6,
-    z: Math.sin(a)*r,
-    speed: 0.3 + hash2(i,3)*0.4,
-    phase: hash2(i,4)*6.28
-  });
-}
-var petalGeo = new THREE.BoxGeometry(0.15, 0.05, 0.08);
-var petalMat = new THREE.MeshBasicMaterial({color: '#f9c9dc'});
-var petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, 90);
-petalMesh.frustumCulled = false;
-scene.add(petalMesh);
-
-/* ---- renderer ---- */
-var renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+var camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 1, 500);
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputEncoding = THREE.sRGBEncoding;
 document.body.appendChild(renderer.domElement);
 
-/* ---- animate ---- */
-var t = 0;
-var m = new THREE.Matrix4();
-var q = new THREE.Quaternion();
-var s = new THREE.Vector3(0.15, 0.05, 0.08);
-var p = new THREE.Vector3();
-var waterC = new THREE.Color();
-var waterBase = new THREE.Color(0x4a86c8);
-var waterHigh = new THREE.Color(0x7fc0ea);
-
-function animate(){
-  requestAnimationFrame(animate);
-  t += 0.016;
-  var angle = t * 0.08;
-  var radius = 42;
-  camera.position.set(Math.cos(angle)*radius, 16 + Math.sin(t*0.15)*2, Math.sin(angle)*radius);
-  camera.lookAt(0, 12, 0);
-  for(var i=0;i<WA.length;i++){
-    var w = WA[i];
-    var f = 0.5 + 0.5*Math.sin(t*1.2 + w.x*1.7 + w.z*1.3 + i*0.37);
-    waterC.copy(waterBase).lerp(waterHigh, f);
-    meshWA.setColorAt(i, waterC);
-  }
-  meshWA.instanceColor.needsUpdate = true;
-  var a1 = t * 0.3;
-  koi1.position.x = 11 + 2.2*Math.cos(a1);
-  koi1.position.z = 13 + 1.4*Math.sin(a1);
-  var a2 = t * 0.23 + Math.PI;
-  koi2.position.x = 11 + 2.2*Math.cos(a2);
-  koi2.position.z = 13 + 1.4*Math.sin(a2);
-  for(var i=0;i<90;i++){
-    var pet = petals[i];
-    pet.y -= pet.speed * 0.016;
-    if(pet.y < 1) pet.y = 12 + hash2(i,2)*6;
-    p.set(pet.x + Math.sin(t*1.3+pet.phase)*0.3, pet.y, pet.z + Math.cos(t*1.2+pet.phase)*0.3);
-    m.compose(p, q, s);
-    petalMesh.setMatrixAt(i, m);
-  }
-  petalMesh.instanceMatrix.needsUpdate = true;
-  renderer.render(scene, camera);
+/* ---------- helpers ---------- */
+var boxGeo = new THREE.BoxGeometry(V, V, V);
+var mats = {};
+function mat(hex) {
+  if (!mats[hex]) mats[hex] = new THREE.MeshPhongMaterial({ color: hex, shininess: 18 });
+  return mats[hex];
 }
-animate();
+function inst(n) { var m = new THREE.InstancedMesh(boxGeo, mat(0xffffff), n); m.count = 0; return m; }
+var M4 = function (x, y, z) { return new THREE.Matrix4().setPosition(x, y, z); };
+function addMesh(mesh, x, y, z) {
+  mesh.setMatrixAt(mesh.count, M4(x, y, z));
+  mesh.count++;
+}
 
-/* ---- resize ---- */
-window.addEventListener('resize', function(){
-  camera.aspect = window.innerWidth/window.innerHeight;
+var C = {
+  grass: 0x6fae52, grassHi: 0x83c26a, grassDark: 0x4f8b42,
+  cherry: 0xf5a8c0, cherryHi: 0xffc2d8, cherryDeep: 0xe37ba0,
+  leaf: 0x54a05f, leafHi: 0x6cc07a, leafDark: 0x3f7d4c,
+  trunk: 0x5d432c, trunkHi: 0x73563a,
+  redRoof: 0x8a2e2e, redHi: 0xa84040, redDeep: 0x6e2222, gold: 0xd9a441, goldHi: 0xf1c36a, goldDark: 0xb0812c,
+  white: 0xf2ede0, whiteHi: 0xfaf7ee, whiteDark: 0xdcd5c6, wood: 0x6f4526, woodHi: 0x8a5a33,
+  stone: 0x8b8f96, stoneHi: 0xa6a9b0, stoneDark: 0x5c6168,
+  pond: 0x63c3dd, pondHi: 0x8ad9e8,
+  lantern: 0xe8e0cd, glow: 0xffd27a,
+  f1: 0xe86aa0, f2: 0xf0c04a, f3: 0x7a56c8, f4: 0xef8fb0,
+  moss: 0x3e6b3a, mossHi: 0x54854b,
+  bamboo: 0x9fb06a, bambooHi: 0xb8c98b,
+  path: 0x9b8f7d, pathHi: 0xb0a58e,
+  koi: 0xff8c3c,
+  gateRed: 0xa33b3b, gateWhite: 0xf0efe8
+};
+
+function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
+
+/* ---------- ground ---------- */
+var ground = inst(9000);
+for (var gx = -46; gx <= 46; gx++)
+  for (var gz = -46; gz <= 46; gz++) {
+    var d = Math.sqrt(gx * gx + gz * gz);
+    var c;
+    if (d > 40) c = C.grassDark;
+    else c = (Math.random() < 0.5 ? C.grass : C.grassHi);
+    var h = Math.round(Math.sin(gx * 0.13) * Math.cos(gz * 0.11) * 1.4);
+    addMesh(ground, gx * V, h * V, gz * V);
+  }
+ground.material = mat(C.grass);
+scene.add(ground);
+
+/* pond */
+var pondCx = 16, pondCz = 18, pondR = 10;
+var pond = inst(200);
+for (var px = pondCx - pondR; px <= pondCx + pondR; px++)
+  for (var pz = pondCz - pondR; pz <= pondCz + pondR; pz++) {
+    var dd = Math.sqrt((px - pondCx) * (px - pondCx) + (pz - pondCz) * (pz - pondCz));
+    if (dd <= pondR - 0.5) addMesh(pond, px * V, 0, pz * V);
+  }
+pond.material = mat(C.pond);
+scene.add(pond);
+
+var rim = inst(64);
+for (var a = 0; a < 64; a++) {
+  var ang = a / 64 * Math.PI * 2;
+  addMesh(rim, Math.round(pondCx + Math.cos(ang) * pondR) * V, 0.6, Math.round(pondCz + Math.sin(ang) * pondR) * V);
+}
+rim.material = mat(C.stone);
+scene.add(rim);
+
+var lily = inst(12);
+for (var i = 0; i < 12; i++) {
+  var ang = Math.random() * Math.PI * 2, r = 2 + Math.random() * 6;
+  addMesh(lily, (pondCx + Math.cos(ang) * r) * V, 0.25, (pondCz + Math.sin(ang) * r) * V);
+}
+lily.material = mat(C.leaf);
+scene.add(lily);
+
+var koi = inst(7);
+for (var i = 0; i < 7; i++) {
+  var ang = Math.random() * Math.PI * 2, r = 2 + Math.random() * 5;
+  addMesh(koi, (pondCx + Math.cos(ang) * r) * V, 0.15, (pondCz + Math.sin(ang) * r) * V);
+}
+koi.material = mat(C.koi);
+scene.add(koi);
+
+/* path (S -> N, curved) */
+for (var t = 0; t <= 20; t++) {
+  var u = t / 20;
+  var z = 30 - u * 62;
+  var x = Math.sin(u * Math.PI) * 10;
+  for (var j = -1; j <= 1; j++) {
+    var m = inst(3);
+    addMesh(m, x * V, 0.45, (z + j * 0.9) * V);
+    m.material = mat(pick([C.path, C.pathHi]));
+    scene.add(m);
+  }
+}
+
+/* moss patches */
+var moss = inst(28 * 9);
+for (var i = 0; i < 28; i++) {
+  var cx = Math.round(pick([-30, -20, 20, 30, -36, 26, 36, -26])) + Math.round((Math.random() - 0.5) * 6);
+  var cz = Math.round(pick([-30, -20, 20, 30, -36, 26, 36, -26])) + Math.round((Math.random() - 0.5) * 6);
+  for (var dx = -1; dx <= 1; dx++)
+    for (var dz = -1; dz <= 1; dz++)
+      addMesh(moss, (cx + dx) * V, 0.35, (cz + dz) * V);
+}
+moss.material = mat(C.moss);
+scene.add(moss);
+
+/* tulips */
+for (var i = 0; i < 110; i++) {
+  var fx = Math.round((Math.random() - 0.5) * 84), fz = Math.round((Math.random() - 0.5) * 84);
+  if (Math.abs(fx) < 9 && Math.abs(fz) < 9) continue;
+  var fm = inst(1); fm.material = mat(pick([C.f1, C.f2, C.f3, C.f4]));
+  addMesh(fm, fx * V, 0.7, fz * V); scene.add(fm);
+  var gm = inst(1); gm.material = mat(C.leaf);
+  addMesh(gm, fx * V, 0.3, fz * V); scene.add(gm);
+}
+
+/* bamboo clusters */
+function bamboo(cx, cz) {
+  for (var i = 0; i < 4; i++) {
+    var x = cx + Math.round((Math.random() - 0.5) * 4), z = cz + Math.round((Math.random() - 0.5) * 4);
+    var h = 10 + Math.round(Math.random() * 3);
+    for (var y = 2; y <= h; y++) {
+      var m = inst(1); m.material = mat(y % 2 ? C.bamboo : C.bambooHi);
+      addMesh(m, x * V, y * V, z * V); scene.add(m);
+    }
+    for (var dx = -1; dx <= 1; dx++)
+      for (var dz = -1; dz <= 1; dz++)
+        if (Math.abs(dx) + Math.abs(dz) <= 1) {
+          var m2 = inst(1); m2.material = mat(C.leaf);
+          addMesh(m2, (x + dx) * V, (h + 1) * V, (z + dz) * V); scene.add(m2);
+        }
+  }
+}
+bamboo(-30, -12); bamboo(-24, 6); bamboo(34, -20); bamboo(30, 24); bamboo(-36, 28); bamboo(22, 32);
+
+/* trees */
+function tree(cx, cz, cherry) {
+  var th = 9 + Math.round(Math.random() * 3);
+  for (var y = 2; y <= th; y++) {
+    var m = inst(1); m.material = mat(y % 3 ? C.trunk : C.trunkHi);
+    addMesh(m, cx * V, y * V, cz * V); scene.add(m);
+  }
+  for (var y = -3; y <= 3; y++) {
+    var rad = 3 - Math.abs(y);
+    if (rad < 1) continue;
+    for (var dx = -rad; dx <= rad; dx++)
+      for (var dz = -rad; dz <= rad; dz++) {
+        if (Math.abs(dx) + Math.abs(dz) > rad + 1) continue;
+        var m2 = inst(1);
+        m2.material = mat(cherry ? pick([C.cherry, C.cherryHi, C.cherryDeep]) : pick([C.leaf, C.leafHi, C.leafDark]));
+        addMesh(m2, (cx + dx) * V, (th + 1 + y) * V, (cz + dz) * V); scene.add(m2);
+      }
+  }
+}
+var cherrySpots = [[-16,-10],[-26,-24],[-32,12],[24,-8],[30,10],[-10,24],[18,-28],[-38,-4],[10,30],[36,-34]];
+for (var i = 0; i < cherrySpots.length; i++) tree(cherrySpots[i][0], cherrySpots[i][1], true);
+tree(-20, -34, false); tree(26, 28, false); tree(-36, 34, false); tree(38, 2, false); tree(12, -36, false); tree(-8, 36, false);
+
+/* stone lanterns */
+function lantern(x, z) {
+  function put(px, py, pz, c) {
+    var m = inst(1); m.material = mat(c);
+    addMesh(m, px * V, py, pz * V); scene.add(m);
+  }
+  put(x, 0.3, z, C.stone);          // base
+  put(x, 1.1, z, C.stone);          // pillar
+  put(x, 2.1, z, C.stone);          // pillar
+  put(x, 3.3, z, C.glow);           // glowing lamp
+  put(x, 4.3, z, C.stoneHi);        // cap
+}
+lantern(-13, -14); lantern(-19, 4); lantern(13, -16); lantern(17, 12); lantern(-9, 26);
+
+/* ---------- pagoda ---------- */
+function pagoda(x, z) {
+  function mk(c, n) { var m = new THREE.InstancedMesh(boxGeo, mat(c), n); m.count = 0; scene.add(m); return m; }
+  var roofMs = [mk(C.redRoof, 1600), mk(C.redHi, 1600), mk(C.redDeep, 1600)];
+  var wallMs = [mk(C.white, 1000), mk(C.whiteHi, 1000), mk(C.whiteDark, 1000)];
+  var trimMs = [mk(C.gold, 1200), mk(C.goldHi, 1200), mk(C.goldDark, 1200)];
+  var baseMs = [mk(C.stoneDark, 600), mk(C.stone, 600), mk(C.stoneHi, 600)];
+  var finMs = [mk(C.goldHi, 10), mk(C.gold, 10)];
+
+  function put(ms, px, py, pz) {
+    var m = pick(ms);
+    m.setMatrixAt(m.count, M4(px, py + (Math.random() - 0.5) * 0.35, pz));
+    m.count++;
+  }
+  function putRoof(px, py, pz) { put(roofMs, px, py, pz); }
+  function putWall(px, py, pz) { put(wallMs, px, py, pz); }
+  function putTrim(px, py, pz) { put(trimMs, px, py, pz); }
+  function putBase(px, py, pz) { put(baseMs, px, py, pz); }
+  function putFin(px, py, pz) { put(finMs, px, py, pz); }
+
+  /* five tiers: wide bottom, narrower going up */
+  var tiers = [
+    { r: 8, y0: 1.0, h: 3.0 },
+    { r: 6.2, y0: 4.2, h: 2.8 },
+    { r: 4.6, y0: 7.4, h: 2.6 },
+    { r: 3.2, y0: 10.4, h: 2.4 },
+    { r: 2.2, y0: 13.2, h: 2.2 }
+  ];
+  var rx = x, rz = z;
+
+  /* base plinth */
+  for (var gx = -9; gx <= 9; gx++)
+    for (var gz = -9; gz <= 9; gz++) {
+      if (Math.abs(gx) + Math.abs(gz) > 14) continue;
+      putBase((rx + gx) * V, 0.5, (rz + gz) * V);
+    }
+
+  for (var t = 0; t < tiers.length; t++) {
+    var r = tiers[t].r, y0 = tiers[t].y0, h = tiers[t].h;
+    /* wall ring */
+    for (var gy = 0; gy < h; gy++) {
+      var w = Math.round(r - gy * 0.35);
+      for (var gx = -w; gx <= w; gx++)
+        for (var gz = -w; gz <= w; gz++) {
+          var edge = (Math.abs(gx) === w || Math.abs(gz) === w) ? 1 : (Math.abs(gx) === w - 1 || Math.abs(gz) === w - 1) ? 0 : 2;
+          if (edge === 2) continue;
+          putWall((rx + gx) * V, (y0 + gy) * V, (rz + gz) * V);
+          if (edge === 0 && gy === h - 1) putTrim((rx + gx) * V, (y0 + gy + 0.55) * V, (rz + gz) * V);
+        }
+    }
+    /* roof: overhanging eaves, 3 rows thick, curved up */
+    for (var gy = 0; gy < 3; gy++) {
+      var w = Math.round(r + 2 + gy * 1.5);
+      for (var gx = -w; gx <= w; gx++)
+        for (var gz = -w; gz <= w; gz++) {
+          if (Math.abs(gx) + Math.abs(gz) > w * 1.3) continue;
+          putRoof((rx + gx) * V, (y0 - 1 + gy * 0.8) * V, (rz + gz) * V);
+        }
+    }
+    /* gold eave-edge highlight (outer ring of top roof row) */
+    var wTop = Math.round(r + 2 + 2 * 1.5);
+    for (var gx = -wTop; gx <= wTop; gx++)
+      for (var gz = -wTop; gz <= wTop; gz++) {
+        if (Math.max(Math.abs(gx), Math.abs(gz)) !== wTop) continue;
+        putTrim((rx + gx) * V, (y0 - 1 + 2 * 0.8) * V, (rz + gz) * V);
+      }
+  }
+
+  /* gold ring between tiers (decorative) */
+  for (var gx = -3; gx <= 3; gx++)
+    for (var gz = -3; gz <= 3; gz++)
+      if (Math.max(Math.abs(gx), Math.abs(gz)) === 3)
+        putTrim((rx + gx) * V, 14.0, (rz + gz) * V);
+
+  /* finial spire */
+  for (var y = 0; y < 4; y++) putFin(rx * V, (15.6 + y) * V, rz * V);
+  putFin(rx * V, 19.6, rz * V);
+}
+pagoda(0, 0);
+
+/* torii gate */
+function torii(x, z) {
+  function put(px, py, pz, c) {
+    var m = inst(1); m.material = mat(c);
+    addMesh(m, px * V, py, pz * V); scene.add(m);
+  }
+  put(x - 3, 0.4, z, C.gateRed); put(x - 3, 1.4, z, C.gateRed); put(x - 3, 2.4, z, C.gateRed); put(x - 3, 3.4, z, C.gateRed);
+  put(x + 3, 0.4, z, C.gateRed); put(x + 3, 1.4, z, C.gateRed); put(x + 3, 2.4, z, C.gateRed); put(x + 3, 3.4, z, C.gateRed);
+  for (var gx = -3; gx <= 3; gx++) put(x + gx, 4.6, z, C.gateRed);   // top beam
+  for (var gx = -3; gx <= 3; gx++) if (gx !== 0) put(x + gx, 3.6, z, C.gateWhite); // sub-beam
+  put(x, 4.6, z, C.gateRed);
+}
+torii(-14, 0);
+
+/* stone torii near pond */
+function stoneTorii(x, z) {
+  function put(px, py, pz, c) {
+    var m = inst(1); m.material = mat(c);
+    addMesh(m, px * V, py, pz * V); scene.add(m);
+  }
+  put(x - 2, 0.4, z, C.stone); put(x - 2, 1.2, z, C.stone); put(x - 2, 2.0, z, C.stone);
+  put(x + 2, 0.4, z, C.stone); put(x + 2, 1.2, z, C.stone); put(x + 2, 2.0, z, C.stone);
+  for (var gx = -2; gx <= 2; gx++) put(x + gx, 2.8, z, C.stoneHi);
+}
+stoneTorii(14, 12);
+
+/* rock mound + shrine at NE */
+function shrine(x, z) {
+  function put(px, py, pz, c) {
+    var m = inst(1); m.material = mat(c);
+    addMesh(m, px * V, py, pz * V); scene.add(m);
+  }
+  for (var y = 0; y < 5; y++) {
+    var r = 5 - y;
+    if (r < 1) continue;
+    for (var gx = -r; gx <= r; gx++)
+      for (var gz = -r; gz <= r; gz++) {
+        if (Math.abs(gx) + Math.abs(gz) > r + 1) continue;
+        put(x + gx, y, z + gz, y % 2 ? C.stone : C.stoneHi);
+      }
+  }
+  for (var gx = -1; gx <= 1; gx++)
+    for (var gz = -1; gz <= 1; gz++)
+      if (Math.abs(gx) + Math.abs(gz) <= 1)
+        put(x + gx, 5.6, z + gz, C.gateWhite);
+}
+shrine(24, -24);
+
+/* ---------- light ---------- */
+var sun = new THREE.DirectionalLight(0xfff2d6, 1.25);
+sun.position.set(38, 46, -30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -70; sun.shadow.camera.right = 70;
+sun.shadow.camera.top = 70; sun.shadow.camera.bottom = -70;
+sun.shadow.camera.far = 200;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbfe8ff, 0x35503a, 0.85));
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+
+/* floating petals */
+var petals = [];
+for (var i = 0; i < 70; i++) {
+  var m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.55), mat(pick([C.cherryHi, C.cherry, C.cherryDeep])));
+  m.position.set((Math.random() - 0.5) * 70, 6 + Math.random() * 16, (Math.random() - 0.5) * 70);
+  m.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+  scene.add(m);
+  petals.push({ m: m, spd: 0.25 + Math.random() * 0.6, ph: Math.random() * Math.PI * 2 });
+}
+
+/* ---------- camera ---------- */
+var R = 66, H = 24, SPD = 0.12; // slow orbit
+var ang = 0.7;
+
+function resize() {
+  camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-})();
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener("resize", resize);
+
+function tick() {
+  ang += SPD * 0.016;
+  camera.position.set(Math.cos(ang) * R, H, Math.sin(ang) * R);
+  camera.lookAt(0, 9, 0);
+  for (var i = 0; i < petals.length; i++) {
+    var p = petals[i];
+    p.m.position.y -= 0.02 * p.spd;
+    p.m.rotation.y += 0.01;
+    if (p.m.position.y < 1.5) p.m.position.y = 16 + Math.random() * 2;
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+resize();
+tick();
 </script>
 </body>
 </html>
