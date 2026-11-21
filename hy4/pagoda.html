@@ -1,0 +1,249 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Voxel Pagoda Garden</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9fc0dd}
+canvas{display:block}
+</style>
+</head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+"use strict";
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xd9c7b4, 70, 135);
+const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 500);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(180, 32, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      bottom: { value: new THREE.Color(0xf2caa6) },
+      horizon: { value: new THREE.Color(0xb9d3e3) },
+      top: { value: new THREE.Color(0x24456f) }
+    },
+    vertexShader: "varying vec3 vP; void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+    fragmentShader: "varying vec3 vP;uniform vec3 bottom;uniform vec3 horizon;uniform vec3 top;void main(){float h=normalize(vP).y;vec3 c=mix(bottom,horizon,smoothstep(-0.45,0.08,h));c=mix(c,top,smoothstep(0.08,0.9,h));float s=pow(max(dot(normalize(vP),normalize(vec3(0.45,0.3,0.8))),0.0),55.0);c+=vec3(1.0,0.77,0.5)*s*0.35;gl_FragColor=vec4(c,1.0);}"
+  })
+);
+sky.renderOrder = -1;
+scene.add(sky);
+
+scene.add(new THREE.HemisphereLight(0xcfe5ff, 0x66543d, 0.85));
+const sun = new THREE.DirectionalLight(0xffe7c5, 1.15);
+sun.position.set(22, 36, 18);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -28;
+sun.shadow.camera.right = 28;
+sun.shadow.camera.top = 28;
+sun.shadow.camera.bottom = -28;
+sun.shadow.camera.far = 90;
+scene.add(sun);
+
+const voxels = [];
+const C = {
+  grass: ["#4f8a48", "#5b9a50", "#437c43", "#65a45a"],
+  soil: "#6b4a34", stone: "#aaa79a", stone2: "#d0c8b2", path: "#ded3b7",
+  red: "#a6332d", redDark: "#672027", redLight: "#c9513f",
+  gold: "#e8ba4d", goldDark: "#b57b25", cream: "#efe3c2", wall: "#e2cda3",
+  window: "#263544", brown: "#5d3a28", wood: "#74472f",
+  water: "#3f8fa8", water2: "#6dbcca", foam: "#c7e6df",
+  pink: ["#ff9ebd", "#ffb7cd", "#f6c7d6", "#ffe3ea", "#e77fa5"],
+  green: ["#3f8b4d", "#519d59", "#2f6f42"],
+  rock: ["#8b8c88", "#aaa9a0", "#71746f"]
+};
+let seed = 918273;
+function rnd() { seed = (seed * 1664525 + 1013904223) | 0; return ((seed >>> 0) % 100000) / 100000; }
+function pick(a) { return a[(rnd() * a.length) | 0]; }
+function add(x, y, z, sx, sy, sz, color) { voxels.push({ x, y, z, sx, sy, sz, color }); }
+function addBox(x, y, z, sx, sy, sz, color) { add(x, y, z, sx, sy, sz, color); }
+function inside(x, z, r) { return x * x + z * z <= r * r; }
+
+for (let x = -16; x <= 16; x++) for (let z = -16; z <= 16; z++) {
+  if (!inside(x, z, 16)) continue;
+  add(x, -1.05, z, 1, 1.5, 1, C.soil);
+  add(x, -0.15, z, 1, 0.3, 1, pick(C.grass));
+}
+
+for (let z = 6; z <= 16; z++) for (let x = -1; x <= 1; x++) {
+  add(x, 0.08, z, 1, 0.16, 1, rnd() > 0.25 ? C.path : C.stone2);
+}
+
+const px = 8, pz = 7;
+for (let dx = -5; dx <= 5; dx++) for (let dz = -4; dz <= 4; dz++) {
+  const d = dx * dx / 25 + dz * dz / 16;
+  if (d <= 1) add(px + dx, 0.09, pz + dz, 1, 0.14, 1, rnd() > 0.5 ? C.water : C.water2);
+  else if (d < 1.35) add(px + dx, 0.14, pz + dz, 1, 0.28, 1, pick(C.rock));
+}
+for (let i = -4; i <= 4; i++) {
+  add(px, 0.48, pz + i, 3.2, 0.3, 0.72, i % 2 ? C.red : C.redDark);
+  add(px - 1.65, 0.85, pz + i, 0.22, 0.7, 0.22, C.goldDark);
+  add(px + 1.65, 0.85, pz + i, 0.22, 0.7, 0.22, C.goldDark);
+}
+for (let i = -4; i <= 4; i++) add(px, 0.26, pz + i, 3.5, 0.16, 0.5, C.foam);
+
+function story(cx, cz, w, h, y) {
+  add(cx, y - 0.15, cz, w * 2 + 2, 0.3, w * 2 + 2, C.stone2);
+  const p = w * 0.72;
+  for (const a of [-p, 0, p]) for (const b of [-p, p]) add(cx + a, y + h / 2, cz + b, 0.34, h, 0.34, C.red);
+  for (const a of [-p, p]) add(cx + a, y + h / 2, cz, 0.34, h, 0.34, C.red);
+  add(cx, y + h * 0.55, cz + w * 0.7, w * 1.45, h * 0.66, 0.14, C.wall);
+  add(cx, y + h * 0.55, cz - w * 0.7, w * 1.45, h * 0.66, 0.14, C.wall);
+  add(cx + w * 0.7, y + h * 0.55, cz, 0.14, h * 0.66, w * 1.45, C.wall);
+  add(cx - w * 0.7, y + h * 0.55, cz, 0.14, h * 0.66, w * 1.45, C.wall);
+  add(cx, y + h * 0.55, cz + w * 0.78, w * 0.95, h * 0.34, 0.2, C.window);
+  add(cx, y + h * 0.55, cz - w * 0.78, w * 0.95, h * 0.34, 0.2, C.window);
+  add(cx + w * 0.78, y + h * 0.55, cz, 0.2, h * 0.34, w * 0.95, C.window);
+  add(cx - w * 0.78, y + h * 0.55, cz, 0.2, h * 0.34, w * 0.95, C.window);
+  const r = y + h;
+  add(cx, r - 0.35, cz + w + 1, w * 2 + 2, 0.24, 0.26, C.wood);
+  add(cx, r - 0.35, cz - w - 1, w * 2 + 2, 0.24, 0.26, C.wood);
+  add(cx + w + 1, r - 0.35, cz, 0.26, 0.24, w * 2 + 2, C.wood);
+  add(cx - w - 1, r - 0.35, cz, 0.26, 0.24, w * 2 + 2, C.wood);
+  for (let ix = -w - 1; ix <= w + 1; ix++) for (let iz = -w - 1; iz <= w + 1; iz++) {
+    const m = Math.max(Math.abs(ix), Math.abs(iz));
+    if (m === w + 1) add(cx + ix, r, cz + iz, 1, 0.36, 1, C.redDark);
+    else if (m === w) add(cx + ix, r + 0.24, cz + iz, 1, 0.36, 1, C.red);
+    else add(cx + ix, r + 0.48, cz + iz, 1, 0.36, 1, C.redLight);
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    add(cx + sx * (w + 1), r + 0.48, cz + sz * (w + 1), 1, 0.6, 1, C.gold);
+    add(cx + sx * (w + 1), r + 0.95, cz + sz * (w + 1), 0.45, 0.4, 0.45, C.goldDark);
+  }
+  add(cx, r + 0.72, cz, w * 1.4, 0.2, 0.22, C.gold);
+  add(cx, r + 0.72, cz, 0.22, 0.2, w * 1.4, C.gold);
+  return r;
+}
+
+const cx = 0, cz = -1;
+add(cx, 0.15, cz, 15, 0.3, 15, C.stone);
+add(cx, 0.38, cz, 13, 0.3, 13, C.stone2);
+let yy = 0.53, roofY = 0;
+const widths = [5, 4, 3, 2, 2], heights = [2.9, 2.7, 2.5, 2.3, 2.15];
+for (let t = 0; t < widths.length; t++) {
+  roofY = story(cx, cz, widths[t], heights[t], yy);
+  yy = roofY + 0.92;
+}
+for (let i = 0; i < 4; i++) add(cx, 0.13 + i * 0.11, cz + 8 - i * 0.7, 6 - i * 0.6, 0.22, 0.7, C.stone2);
+add(cx, roofY + 1.05, cz, 1.3, 0.9, 1.3, C.gold);
+add(cx, roofY + 1.55, cz, 2.1, 0.2, 2.1, C.goldDark);
+add(cx, roofY + 2.05, cz, 0.7, 1.2, 0.7, C.gold);
+add(cx, roofY + 2.55, cz, 1.4, 0.18, 1.4, C.goldDark);
+add(cx, roofY + 3.15, cz, 0.36, 0.85, 0.36, C.gold);
+
+function cherry(x, z, h, r) {
+  add(x, h / 2 + 0.2, z, 0.85, h, 0.85, C.brown);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4;
+    add(x + Math.cos(a) * r * 0.5, h + 0.4, z + Math.sin(a) * r * 0.5, 1.5, 0.28, 1.5, C.brown);
+  }
+  for (let ix = -r; ix <= r; ix++) for (let iz = -r; iz <= r; iz++) for (let iy = -1; iy <= r - 1; iy++) {
+    if (ix * ix + iz * iz + (iy + 0.5) * (iy + 0.5) * 0.7 <= r * r && rnd() > 0.16) {
+      add(x + ix, h + 1.6 + iy * 0.75, z + iz, 1, 0.7, 1, pick(C.pink));
+    }
+  }
+  for (let i = 0; i < 18; i++) add(x + (rnd() - 0.5) * r * 2, 0.1, z + (rnd() - 0.5) * r * 2, 0.34, 0.08, 0.34, pick(C.pink));
+}
+
+cherry(-11, -6, 4.2, 4);
+cherry(10, -7, 4.8, 4);
+cherry(-12, 8, 3.8, 3);
+cherry(12, 12, 4.4, 4);
+cherry(-6, 13, 3.4, 3);
+
+function lantern(x, z) {
+  add(x, 0.25, z, 1.9, 0.5, 1.9, C.stone);
+  add(x, 0.95, z, 0.55, 1.2, 0.55, C.stone2);
+  add(x, 1.95, z, 1.25, 0.85, 1.25, C.gold);
+  add(x, 2.65, z, 1.9, 0.35, 1.9, C.redDark);
+  add(x, 2.95, z, 0.75, 0.25, 0.75, C.goldDark);
+}
+lantern(-2.6, 12);
+lantern(2.6, 10);
+lantern(-2.6, 8);
+lantern(2.6, 6);
+const glowA = new THREE.PointLight(0xffbb66, 1.4, 10);
+glowA.position.set(-2.6, 2.2, 11);
+scene.add(glowA);
+const glowB = new THREE.PointLight(0xffbb66, 1.2, 10);
+glowB.position.set(2.6, 2.2, 8);
+scene.add(glowB);
+
+function rock(x, z, s) {
+  add(x, 0.22, z, 2.2 * s, 0.5, 1.7 * s, pick(C.rock));
+  add(x + s * 0.8, 0.45, z + s * 0.5, s, 0.75, s, pick(C.rock));
+  add(x - s * 0.7, 0.35, z - s * 0.4, 0.8 * s, 0.55, 0.8 * s, pick(C.rock));
+}
+rock(-9, 2, 1.1);
+rock(6, -9, 1.3);
+rock(-5, -11, 0.9);
+rock(13, 3, 1);
+
+function bamboo(x, z) {
+  for (let i = 0; i < 3; i++) {
+    const bx = x + i * 0.85, h = 4 + i;
+    add(bx, h / 2, z, 0.34, h, 0.34, pick(C.green));
+    for (let j = 1; j < h; j += 1.2) add(bx, j, z, 0.44, 0.12, 0.44, C.green[2]);
+    add(bx + 0.6, h - 0.5, z, 1.2, 0.12, 0.3, C.green[0]);
+    add(bx - 0.5, h - 1.1, z + 0.4, 0.9, 0.12, 0.35, C.green[1]);
+  }
+}
+bamboo(-14, -2);
+bamboo(14, -4);
+
+for (let i = 0; i < 90; i++) {
+  const x = (rnd() - 0.5) * 30, z = (rnd() - 0.5) * 30;
+  if (inside(x, z, 15) && rnd() > 0.35) add(x, 0.12, z, 0.24, 0.12, 0.24, pick(C.pink));
+}
+
+const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0.04 }), voxels.length);
+const dummy = new THREE.Object3D();
+const col = new THREE.Color();
+for (let i = 0; i < voxels.length; i++) {
+  const v = voxels[i];
+  dummy.position.set(v.x, v.y, v.z);
+  dummy.scale.set(v.sx, v.sy, v.sz);
+  dummy.updateMatrix();
+  mesh.setMatrixAt(i, dummy.matrix);
+  mesh.setColorAt(i, col.set(v.color));
+}
+mesh.instanceMatrix.needsUpdate = true;
+mesh.instanceColor.needsUpdate = true;
+mesh.castShadow = true;
+mesh.receiveShadow = true;
+scene.add(mesh);
+
+let t = 0;
+function animate() {
+  t += 0.0025;
+  camera.position.set(Math.cos(t) * 36, 19 + Math.sin(t * 0.45) * 3, Math.sin(t) * 36);
+  camera.lookAt(0, 7, -1);
+  glowA.intensity = 1.3 + Math.sin(t * 20) * 0.12;
+  glowB.intensity = 1.2 + Math.cos(t * 17) * 0.1;
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+})();
+</script>
+</body>
+</html>
