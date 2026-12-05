@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Voxel Pagoda Garden</title>
+<style>
+  html,body{margin:0;padding:0;overflow:hidden;background:#000;}
+  canvas{display:block;}
+  #label{
+    position:fixed;left:14px;bottom:12px;color:#fff;font-family:Georgia,serif;
+    font-size:14px;letter-spacing:2px;opacity:.75;text-shadow:0 1px 4px #000;
+    user-select:none;pointer-events:none;
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+<div id="label">SAKURA TEMPLE &mdash; a voxel garden</div>
+<script>
+(function(){
+  // ---------- renderer / scene / camera ----------
+  var renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9fd4f5);
+  scene.fog = new THREE.Fog(0x9fd4f5, 90, 220);
+
+  var camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 500);
+
+  // ---------- lights ----------
+  scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x3f6b3f, 0.95));
+  var sun = new THREE.DirectionalLight(0xfff2d8, 0.9);
+  sun.position.set(60, 90, 30);
+  scene.add(sun);
+  var fill = new THREE.DirectionalLight(0xffd9e8, 0.25); // sakura bounce
+  fill.position.set(-40, 30, -50);
+  scene.add(fill);
+
+  // ---------- voxel buffer ----------
+  var vox = [];
+  function V(x,y,z,hex,jit){
+    var c = new THREE.Color(hex);
+    if (jit){
+      var j = (Math.random()-0.5)*jit;
+      c.r = Math.max(0,Math.min(1,c.r+j));
+      c.g = Math.max(0,Math.min(1,c.g+j));
+      c.b = Math.max(0,Math.min(1,c.b+j));
+    }
+    vox.push({x:x,y:y,z:z,c:c.getHex()});
+  }
+  function fillBox(x1,y1,z1,x2,y2,z2,hex,jit){
+    for(var x=x1;x<=x2;x++)for(var y=y1;y<=y2;y++)for(var z=z1;z<=z2;z++) V(x,y,z,hex,jit);
+  }
+  function ring(half,y,hex,jit){
+    for(var x=-half;x<=half;x++)for(var z=-half;z<=half;z++){
+      if(Math.abs(x)===half||Math.abs(z)===half) V(x,y,z,hex,jit);
+    }
+  }
+
+  // ---------- ground ----------
+  var R = 30;
+  for(var x=-R;x<=R;x++)for(var z=-R;z<=R;z++){
+    if(x*x+z*z > R*R+40) continue; // round the island off
+    var g = 0x4f9e4f;
+    var r = Math.random();
+    if(r<0.06) g = 0x69b35c;        // light grass patch
+    else if(r<0.10) g = 0x3f8a44;   // dark patch
+    else if(r<0.115) g = 0x8a7a52;  // dirt
+    V(x,0,z,g,0.07);
+    // tiny flowers on the grass
+    if(r>0.985){
+      var cols=[0xff5b8a,0xffd23f,0xff8c42,0xc77dff,0xffffff];
+      V(x,1,z,cols[(Math.random()*cols.length)|0],0.05);
+    }
+  }
+  // dirt rim under island edge
+  for(var a=0;a<160;a++){
+    var ang=a/160*Math.PI*2, ex=Math.round(Math.cos(ang)*R), ez=Math.round(Math.sin(ang)*R);
+    if(Math.abs(ex)<=R&&Math.abs(ez)<=R) V(ex,-1,ez,0x6b4f35,0.05);
+  }
+
+  // ---------- pond ----------
+  var PX=15, PZ=-8;
+  for(var x=-R;x<=R;x++)for(var z=-R;z<=R;z++){
+    var dx=(x-PX)/7.5, dz=(z-PZ)/5.5;
+    if(dx*dx+dz*dz<1){
+      var c=0x2f7fd6;
+      if(Math.random()<0.15)c=0x4a9be8;   // sparkle
+      if(Math.random()<0.04)c=0x7cc4f0;
+      V(x,0,z,c,0.05);
+      // lily pads
+      if(Math.random()<0.02)V(x,1,z,0x2f8f3a,0.06);
+    }
+  }
+  // pond stones
+  var stones=[[8,-8],[22,-10],[16,-2],[12,-13],[20,-4]];
+  stones.forEach(function(s){
+    V(s[0],1,s[1],0x8d8d8d,0.08);
+    if(Math.random()<0.6)V(s[0],1,s[1]+1,0x7a7a7a,0.08);
+  });
+
+  // ---------- stone path ----------
+  for(var z=12;z<=26;z++){
+    var off=(z%4<2)?0:0;
+    V(-1+off,1,z,0xa9a9a9,0.07); V(off,1,z,0x9c9c9c,0.07); V(1+off,1,z,0xa2a2a2,0.07);
+  }
+
+  // ---------- pagoda ----------
+  // stone platform + steps
+  fillBox(-12,1,-12,12,1,12,0x9a9a9a,0.06);
+  fillBox(-12,0,-12,12,0,12,0x8a8a8a,0.05);
+  fillBox(-3,1,13,3,1,13,0xa5a5a5,0.06);
+  fillBox(-3,0,14,3,0,14,0xa5a5a5,0.06);
+
+  var WALL=0xf3ead8, RED=0xb3312d, ROOF=0x33415c, GOLD=0xe0b53a, DARK=0x2b2b2b, WOOD=0x5a3d2b;
+  var levels=[{h:9,y:2},{h:7,y:11},{h:5,y:20}];
+  levels.forEach(function(L,li){
+    var h=L.h, y0=L.y;
+    // walls (perimeter only)
+    for(var y=y0;y<=y0+5;y++){
+      for(var x=-h;x<=h;x++)for(var z=-h;z<=h;z++){
+        if(Math.abs(x)!==h&&Math.abs(z)!==h)continue;
+        var c=WALL;
+        if(Math.abs(x)===h&&Math.abs(z)===h)c=RED;                    // corner pillars
+        else if((Math.abs(x)===h&&x%3===0)||(Math.abs(z)===h&&z%3===0))c=RED; // pillars
+        else if(y===y0+2&&((Math.abs(x)===h&&Math.abs(z)%3===1)||(Math.abs(z)===h&&Math.abs(x)%3===1)))c=DARK; // windows
+        V(x,y,z,c,0.03);
+      }
+    }
+    // balcony railing on upper levels
+    if(li>0){
+      ring(h+1,y0+1,RED,0.04);
+      ring(h+1,y0,WOOD,0.04);
+    }
+    // roof: wide lower slab, narrower upper slab, upturned corner tips, gold ridge
+    var r1=h+2;
+    for(var x=-r1;x<=r1;x++)for(var z=-r1;z<=r1;z++) V(x,y0+6,z,ROOF,0.04);
+    var r2=h;
+    for(var x=-r2;x<=r2;x++)for(var z=-r2;z<=r2;z++) V(x,y0+7,z,ROOF,0.04);
+    [[r1,r1],[r1,-r1],[-r1,r1],[-r1,-r1]].forEach(function(p){ V(p[0],y0+7,p[1],ROOF,0.03); });
+    for(var x=-r2;x<=r2;x++){ V(x,y0+8,0,GOLD,0.03); V(0,y0+8,x,GOLD,0.03); }
+  });
+  // gold finial
+  V(0,28,0,GOLD,0.03);V(0,29,0,GOLD,0.03);V(0,30,0,0xffd76a,0.03);
+  V(-1,29,0,GOLD,0.03);V(1,29,0,GOLD,0.03);V(0,29,-1,GOLD,0.03);V(0,29,1,GOLD,0.03);
+  V(0,31,0,0xffe9a8,0.03);
+
+  // ---------- torii gate ----------
+  (function(tz){
+    fillBox(-4,1,tz,-4,5,tz,RED,0.03);
+    fillBox( 4,1,tz, 4,5,tz,RED,0.03);
+    fillBox(-6,5,tz,6,5,tz,RED,0.03);      // top beam
+    fillBox(-6,6,tz,6,6,tz,0x8f2723,0.03); // cap
+    fillBox(-5,4,tz,5,4,tz,RED,0.03);      // lower beam
+    V(0,5,tz,GOLD,0.03);                    // center strut hint
+  })(21);
+
+  // ---------- trees ----------
+  function cherryTree(tx,tz,scale){
+    var th=4+((Math.random()*2)|0);
+    for(var y=1;y<=th;y++) V(tx,y,tz,WOOD,0.05);
+    V(tx+1,th,tz,WOOD,0.05); V(tx-1,th-1,tz+1,WOOD,0.05); // branches
+    var pinks=[0xffb7c5,0xff9eb5,0xffd3dd,0xffc4d1,0xf98bb0,0xffe0e8];
+    var cr=3.6*scale;
+    for(var x=-5;x<=5;x++)for(var y=-3;y<=3;y++)for(var z=-5;z<=5;z++){
+      var d=Math.sqrt(x*x*1.1+y*y*1.9+z*z*1.1);
+      if(d<cr*(0.75+Math.random()*0.35)){
+        V(tx+x,th+2+y,tz+z,pinks[(Math.random()*pinks.length)|0],0.05);
+      }
+    }
+    // a few petals hanging below
+    for(var i=0;i<4;i++){
+      V(tx+((Math.random()*5)|0)-2,th-((Math.random()*2)|0),tz+((Math.random()*5)|0)-2,0xffb7c5,0.05);
+    }
+  }
+  function greenTree(tx,tz,scale){
+    var th=4+((Math.random()*3)|0);
+    for(var y=1;y<=th;y++) V(tx,y,tz,0x6b4a2f,0.05);
+    var greens=[0x2e7d32,0x388e3c,0x1b5e20,0x43a047];
+    var cr=3.2*scale;
+    for(var x=-4;x<=4;x++)for(var y=-3;y<=3;y++)for(var z=-4;z<=4;z++){
+      var d=Math.sqrt(x*x+y*y*1.6+z*z);
+      if(d<cr*(0.75+Math.random()*0.35)){
+        V(tx+x,th+2+y,tz+z,greens[(Math.random()*greens.length)|0],0.05);
+      }
+    }
+  }
+  cherryTree(-16, 12, 1.15);
+  cherryTree( 10, 17, 1.0);
+  cherryTree(-11,-16, 1.25);
+  cherryTree( 22,  6, 0.9);
+  cherryTree(-22, -2, 0.95);
+  greenTree( -22, 20, 1.1);
+  greenTree(  24,-14, 1.0);
+  greenTree(  -4,-24, 1.2);
+  greenTree(  18, 20, 0.85);
+
+  // ---------- stone lanterns ----------
+  function lantern(lx,lz){
+    V(lx,1,lz,0x8d8d8d,0.05); V(lx,2,lz,0x8d8d8d,0.05);
+    for(var x=-1;x<=1;x++)for(var z=-1;z<=1;z++) V(lx+x,3,lz+z,0x7a7a7a,0.05);
+    V(lx,4,lz,0xffd76a,0.02);           // glowing light
+    V(lx,5,lz,0x6f6f6f,0.05);
+    V(lx,6,lz,0x8d8d8d,0.05);
+  }
+  lantern(-3,16); lantern(3,16); lantern(-6,6); lantern(6,6);
+
+  // ---------- rock clusters ----------
+  [[-7,22],[7,-20],[-19,8],[13,25]].forEach(function(p){
+    V(p[0],1,p[1],0x808080,0.08);
+    V(p[0]+1,1,p[1],0x6e6e6e,0.08);
+    V(p[0],2,p[1],0x8a8a8a,0.08);
+    if(Math.random()<0.5)V(p[0]-1,1,p[1]+1,0x777777,0.08);
+  });
+
+  // ---------- clouds (voxel, drifting) ----------
+  var cloudGroup = new THREE.Group();
+  var cloudVox=[];
+  function cloud(cx,cy,cz,s){
+    for(var i=0;i<10*s;i++){
+      var x=cx+((Math.random()*7*s)|0)-3, z=cz+((Math.random()*4*s)|0)-2, y=cy+((Math.random()*2)|0);
+      cloudVox.push({x:x,y:y,z:z});
+    }
+  }
+  cloud(-30,42,-20,1.4); cloud(25,46,10,1.1); cloud(0,44,30,1.6); cloud(-15,48,-5,0.9); cloud(35,43,-30,1.2);
+  var cloudMesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1,1,1),
+    new THREE.MeshLambertMaterial({color:0xffffff}),
+    cloudVox.length
+  );
+  var mm=new THREE.Matrix4();
+  cloudVox.forEach(function(v,i){ mm.setPosition(v.x,v.y,v.z); cloudMesh.setMatrixAt(i,mm); });
+  cloudGroup.add(cloudMesh);
+  scene.add(cloudGroup);
+
+  // ---------- falling sakura petals (animated) ----------
+  var PET=160;
+  var petMesh=new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.35,0.12,0.35),
+    new THREE.MeshLambertMaterial({color:0xffb7c5}),
+    PET
+  );
+  var petals=[];
+  for(var i=0;i<PET;i++){
+    petals.push({
+      x:(Math.random()-0.5)*70, y:Math.random()*35+2, z:(Math.random()-0.5)*70,
+      sp:0.6+Math.random()*1.2, ph:Math.random()*Math.PI*2
+    });
+  }
+  scene.add(petMesh);
+
+  // ---------- build instanced voxel mesh ----------
+  var mesh=new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1,1,1),
+    new THREE.MeshLambertMaterial({vertexColors:false}),
+    vox.length
+  );
+  var M=new THREE.Matrix4(), C=new THREE.Color();
+  for(var i=0;i<vox.length;i++){
+    M.setPosition(vox[i].x,vox[i].y,vox[i].z);
+    mesh.setMatrixAt(i,M);
+    mesh.setColorAt(i,C.setHex(vox[i].c));
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+  if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
+  scene.add(mesh);
+
+  // ---------- animate ----------
+  var clock=new THREE.Clock();
+  var PM=new THREE.Matrix4(), PE=new THREE.Euler(), PQ=new THREE.Quaternion(), PS=new THREE.Vector3(1,1,1), PP=new THREE.Vector3();
+  function animate(){
+    requestAnimationFrame(animate);
+    var dt=Math.min(clock.getDelta(),0.05);
+    var t=clock.elapsedTime;
+
+    // slow orbit framing the whole scene
+    var ang=t*0.12;
+    var rad=74;
+    camera.position.set(Math.cos(ang)*rad, 34+Math.sin(t*0.15)*5, Math.sin(ang)*rad);
+    camera.lookAt(0,10,0);
+
+    // drifting clouds
+    cloudGroup.position.x=Math.sin(t*0.03)*6;
+    cloudGroup.position.z=Math.cos(t*0.02)*4;
+
+    // falling petals
+    for(var i=0;i<PET;i++){
+      var p=petals[i];
+      p.y-=p.sp*dt*2.2;
+      p.x+=Math.sin(t*1.3+p.ph)*dt*1.6;
+      p.z+=Math.cos(t*0.9+p.ph)*dt*1.1;
+      if(p.y<0.6){ p.y=32+Math.random()*8; p.x=(Math.random()-0.5)*70; p.z=(Math.random()-0.5)*70; }
+      PQ.setFromEuler(PE.set(t*2+p.ph,p.ph,t*1.4));
+      PP.set(p.x,p.y,p.z);
+      PM.compose(PP,PQ,PS);
+      petMesh.setMatrixAt(i,PM);
+    }
+    petMesh.instanceMatrix.needsUpdate=true;
+
+    renderer.render(scene,camera);
+  }
+  animate();
+
+  window.addEventListener('resize',function(){
+    camera.aspect=window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth,window.innerHeight);
+  });
+})();
+</script>
+</body>
+</html>
