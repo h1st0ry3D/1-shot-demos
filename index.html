@@ -156,21 +156,21 @@
   // Grouped by category; newest first within each category (and for
   // ordering the categories themselves).
   const DEMOS = [
-    { category: "pagoda", model: "qwen4-35b",      name: "Strata Pagoda",     path: "pagoda/qwen4-35b/pagoda-strata.html",     date: "2026-12-08" },
-    { category: "pagoda", model: "qwen4-35b",      name: "Pagoda (8GB VRAM)", path: "pagoda/qwen4-35b/pagoda-8gb-vram.html",   date: "2026-12-05" },
-    { category: "pagoda", model: "inkling-2-mini", name: "Pagoda",            path: "pagoda/inkling-2-mini/pagoda.html",       date: "2026-12-04" },
-    { category: "pagoda", model: "inkling-2-mini", name: "Pagoda 2",          path: "pagoda/inkling-2-mini/pagoda-2.html",     date: "2026-12-04" },
-    { category: "pagoda", model: "qwen4-35b",      name: "Pagoda",            path: "pagoda/qwen4-35b/pagoda.html",            date: "2026-12-04" },
-    { category: "pagoda", model: "hy4",            name: "Pagoda",            path: "pagoda/hy4/pagoda.html",                  date: "2026-11-21" },
-    { category: "pagoda", model: "qwen3.8-flash",  name: "Pagoda",            path: "pagoda/qwen3.8-flash/pagoda.html",        date: "2026-11-15" },
-    { category: "pagoda", model: "qwen3.8-27b",    name: "Pagoda",            path: "pagoda/qwen3.8-27b/pagoda.html",          date: "2026-09-02" },
-    { category: "pagoda", model: "kat2.5",         name: "Pagoda",            path: "pagoda/kat2.5/pagoda.html",               date: "2026-08-19" },
-    { category: "pong",   model: "ornith-35b",     name: "Pong (v1)",         path: "pong/ornith-35b/pong.html",               date: "2026-08-19" },
-    { category: "pagoda", model: "ornith-35b",     name: "Pagoda (v1.5)",     path: "pagoda/ornith-35b/pagoda.html",           date: "2026-08-19" },
-    { category: "tetris", model: "qwen3.6-35b",    name: "Tetris",            path: "tetris/qwen3.6-35b/tetris.html",          date: "2026-08-14" },
-    { category: "pagoda", model: "qwen3.6-35b",    name: "Pagoda Voxel",      path: "pagoda/qwen3.6-35b/pagoda-voxel.html",    date: "2026-08-14" },
-    { category: "pong",   model: "qwen3.6-27b",    name: "Pong",              path: "pong/qwen3.6-27b/pong.html",              date: "2026-08-14" },
-    { category: "pong",   model: "btl-4-35b",      name: "Pong",              path: "pong/btl-4-35b/pong.html",                date: "2026-08-14" }
+    { category: "pagoda", model: "qwen4-35b",      name: "Pagoda (gsq-rco-iq3_s)",  path: "pagoda/qwen4-35b/pagoda_gsq-rco-iq3_s.html",      date: "2026-12-08" },
+    { category: "pagoda", model: "qwen4-35b",      name: "Pagoda (ud-iq3_xxs)",     path: "pagoda/qwen4-35b/pagoda_ud-iq3_xxs.html",         date: "2026-12-05" },
+    { category: "pagoda", model: "inkling-2-mini", name: "Pagoda (gsq-rco-iq3_s)",  path: "pagoda/inkling-2-mini/pagoda_gsq-rco-iq3_s.html", date: "2026-12-04" },
+    { category: "pagoda", model: "inkling-2-mini", name: "Pagoda (sq-10)",          path: "pagoda/inkling-2-mini/pagoda_sq-10.html",         date: "2026-12-04" },
+    { category: "pagoda", model: "qwen4-35b",      name: "Pagoda (ud-iq4_xs)",      path: "pagoda/qwen4-35b/pagoda_ud-iq4_xs.html",          date: "2026-12-04" },
+    { category: "pagoda", model: "hy4",            name: "Pagoda",                  path: "pagoda/hy4/pagoda.html",                          date: "2026-11-21" },
+    { category: "pagoda", model: "qwen3.8-flash",  name: "Pagoda",                  path: "pagoda/qwen3.8-flash/pagoda.html",                date: "2026-11-15" },
+    { category: "pagoda", model: "qwen3.8-27b",    name: "Pagoda",                  path: "pagoda/qwen3.8-27b/pagoda.html",                  date: "2026-09-02" },
+    { category: "pagoda", model: "kat2.5",         name: "Pagoda",                  path: "pagoda/kat2.5/pagoda.html",                       date: "2026-08-19" },
+    { category: "pong",   model: "ornith-35b",     name: "Pong",                    path: "pong/ornith-35b/pong.html",                       date: "2026-08-19" },
+    { category: "pagoda", model: "ornith-35b",     name: "Pagoda",                  path: "pagoda/ornith1.5-35b/pagoda.html",                date: "2026-08-19" },
+    { category: "tetris", model: "qwen3.6-35b",    name: "Tetris",                  path: "tetris/qwen3.6-35b/tetris.html",                  date: "2026-08-14" },
+    { category: "pagoda", model: "qwen3.6-35b",    name: "Pagoda",                  path: "pagoda/qwen3.6-35b/pagoda.html",                  date: "2026-08-14" },
+    { category: "pong",   model: "qwen3.6-27b",    name: "Pong",                    path: "pong/qwen3.6-27b/pong.html",                      date: "2026-08-14" },
+    { category: "pong",   model: "btl-4-35b",      name: "Pong",                    path: "pong/btl-4-35b/pong.html",                        date: "2026-08-14" }
   ].sort((a, b) => b.date.localeCompare(a.date));
 
   const content = document.getElementById("content");
