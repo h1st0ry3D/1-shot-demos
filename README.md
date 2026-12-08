@@ -15,5 +15,6 @@ tetris/<model>/<demo>.html
 ```
 
 For example: `pagoda/qwen4-35b/pagoda.html`. Variants within the same
-category and model go in the filename (`pagoda-8gb-vram.html`,
-`pagoda-strata.html`).
+category and model go in the filename (for example
+`pagoda_ud-iq4_xs.html`). In the gallery, multiple files from the same
+model in a category are combined into one collapsible card.
