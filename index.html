@@ -39,6 +39,25 @@
     background:rgba(255,255,255,.02);padding:5px 10px;border-radius:999px;
   }
   main{max-width:1180px;margin:0 auto;padding:8px 24px 72px}
+  .cats{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+  .cats a{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:13px;color:var(--text);text-decoration:none;
+    border:1px solid var(--line);background:rgba(255,255,255,.03);
+    padding:7px 12px;border-radius:999px;
+  }
+  .cats a:hover{border-color:#3b4a6b;background:var(--panel-hover)}
+  .cats a .n{color:var(--muted);font-size:12px}
+  .category{margin-top:44px;scroll-margin-top:20px}
+  .category:first-of-type{margin-top:12px}
+  .category-head{
+    display:flex;align-items:baseline;gap:12px;
+    margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line);
+  }
+  .category-head h2{
+    margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em;text-transform:capitalize;
+  }
+  .category-head .count{color:var(--muted);font-size:13px}
   .grid{
     display:grid;gap:14px;
     grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
@@ -114,11 +133,10 @@
     <span class="pill">HTML + three.js</span>
     <span class="pill">single file each</span>
   </div>
+  <nav class="cats" id="cats" aria-label="Categories"></nav>
 </header>
 
-<main>
-  <div class="grid" id="grid"></div>
-</main>
+<main id="content"></main>
 
 <footer>
   <a href="https://github.com/h1st0ry3D/1-shot-demos">Source on GitHub</a>
@@ -135,26 +153,28 @@
 </div>
 
 <script>
-  // Newest first: sorted by the date each demo was added.
+  // Grouped by category; newest first within each category (and for
+  // ordering the categories themselves).
   const DEMOS = [
-    { model: "qwen4-35b",      name: "Strata Pagoda",     path: "qwen4-35b/strata/pagoda.html",       date: "2026-12-08" },
-    { model: "qwen4-35b",      name: "Pagoda (8GB VRAM)", path: "qwen4-35b/pagoda-8gb-vram.html",     date: "2026-12-05" },
-    { model: "inkling-2-mini", name: "Pagoda",            path: "inkling-2-mini/pagoda.html",         date: "2026-12-04" },
-    { model: "inkling-2-mini", name: "Pagoda 2",          path: "inkling-2-mini/pagoda2.html",        date: "2026-12-04" },
-    { model: "qwen4-35b",      name: "Pagoda",            path: "qwen4-35b/pagoda.html",              date: "2026-12-04" },
-    { model: "hy4",            name: "Pagoda",            path: "hy4/pagoda.html",                    date: "2026-11-21" },
-    { model: "qwen3.8-flash",  name: "Pagoda",            path: "qwen3.8-flash/pagoda.html",          date: "2026-11-15" },
-    { model: "qwen3.8-27b",    name: "Pagoda",            path: "qwen3.8-27b/pagoda.html",            date: "2026-09-02" },
-    { model: "kat2.5",         name: "Pagoda",            path: "kat2.5/pagoda.html",                 date: "2026-08-19" },
-    { model: "ornith-35b",     name: "Pong (v1)",         path: "ornith-35b/v1/pong.html",            date: "2026-08-19" },
-    { model: "ornith-35b",     name: "Pagoda (v1.5)",     path: "ornith-35b/v1.5/pagoda.html",        date: "2026-08-19" },
-    { model: "qwen3.6-35b",    name: "Tetris",            path: "qwen3.6-35b/tetris.html",            date: "2026-08-14" },
-    { model: "qwen3.6-35b",    name: "Pagoda Voxel",      path: "qwen3.6-35b/pagoda-voxel.html",      date: "2026-08-14" },
-    { model: "qwen3.6-27b",    name: "Pong",              path: "qwen3.6-27b/pong.html",              date: "2026-08-14" },
-    { model: "btl-4-35b",      name: "Pong",              path: "btl-4-35b/pong.html",                date: "2026-08-14" }
+    { category: "pagoda", model: "qwen4-35b",      name: "Strata Pagoda",     path: "pagoda/qwen4-35b/pagoda-strata.html",     date: "2026-12-08" },
+    { category: "pagoda", model: "qwen4-35b",      name: "Pagoda (8GB VRAM)", path: "pagoda/qwen4-35b/pagoda-8gb-vram.html",   date: "2026-12-05" },
+    { category: "pagoda", model: "inkling-2-mini", name: "Pagoda",            path: "pagoda/inkling-2-mini/pagoda.html",       date: "2026-12-04" },
+    { category: "pagoda", model: "inkling-2-mini", name: "Pagoda 2",          path: "pagoda/inkling-2-mini/pagoda-2.html",     date: "2026-12-04" },
+    { category: "pagoda", model: "qwen4-35b",      name: "Pagoda",            path: "pagoda/qwen4-35b/pagoda.html",            date: "2026-12-04" },
+    { category: "pagoda", model: "hy4",            name: "Pagoda",            path: "pagoda/hy4/pagoda.html",                  date: "2026-11-21" },
+    { category: "pagoda", model: "qwen3.8-flash",  name: "Pagoda",            path: "pagoda/qwen3.8-flash/pagoda.html",        date: "2026-11-15" },
+    { category: "pagoda", model: "qwen3.8-27b",    name: "Pagoda",            path: "pagoda/qwen3.8-27b/pagoda.html",          date: "2026-09-02" },
+    { category: "pagoda", model: "kat2.5",         name: "Pagoda",            path: "pagoda/kat2.5/pagoda.html",               date: "2026-08-19" },
+    { category: "pong",   model: "ornith-35b",     name: "Pong (v1)",         path: "pong/ornith-35b/pong.html",               date: "2026-08-19" },
+    { category: "pagoda", model: "ornith-35b",     name: "Pagoda (v1.5)",     path: "pagoda/ornith-35b/pagoda.html",           date: "2026-08-19" },
+    { category: "tetris", model: "qwen3.6-35b",    name: "Tetris",            path: "tetris/qwen3.6-35b/tetris.html",          date: "2026-08-14" },
+    { category: "pagoda", model: "qwen3.6-35b",    name: "Pagoda Voxel",      path: "pagoda/qwen3.6-35b/pagoda-voxel.html",    date: "2026-08-14" },
+    { category: "pong",   model: "qwen3.6-27b",    name: "Pong",              path: "pong/qwen3.6-27b/pong.html",              date: "2026-08-14" },
+    { category: "pong",   model: "btl-4-35b",      name: "Pong",              path: "pong/btl-4-35b/pong.html",                date: "2026-08-14" }
   ].sort((a, b) => b.date.localeCompare(a.date));
 
-  const grid = document.getElementById("grid");
+  const content = document.getElementById("content");
+  const catsEl = document.getElementById("cats");
   const viewer = document.getElementById("viewer");
   const frame = document.getElementById("frame");
   const titleEl = document.getElementById("viewer-title");
@@ -164,22 +184,54 @@
   const countEl = document.getElementById("count");
   let lastFocus = null;
 
+  // Group, preserving the newest-first order.
+  const groups = new Map();
+  DEMOS.forEach((demo, i) => {
+    demo.index = i;
+    if (!groups.has(demo.category)) groups.set(demo.category, []);
+    groups.get(demo.category).push(demo);
+  });
+
   countEl.textContent = DEMOS.length + " demos \u00b7 " +
-    new Set(DEMOS.map(d => d.model)).size + " models";
+    new Set(DEMOS.map(d => d.model)).size + " models \u00b7 " +
+    groups.size + " categories";
 
   const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
-  DEMOS.forEach((demo, i) => {
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "card";
-    card.dataset.index = i;
-    card.innerHTML =
-      '<span class="model">' + demo.model + '</span>' +
-      '<span class="demo">' + demo.name + '</span>' +
-      '<span class="open">Launch demo ' + arrow + '</span>';
-    card.addEventListener("click", () => openViewer(i, card));
-    grid.appendChild(card);
+  groups.forEach((demos, category) => {
+    const id = "cat-" + category.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+
+    const chip = document.createElement("a");
+    chip.href = "#" + id;
+    chip.innerHTML = category + ' <span class="n">' + demos.length + "</span>";
+    catsEl.appendChild(chip);
+
+    const section = document.createElement("section");
+    section.className = "category";
+    section.id = id;
+    section.innerHTML =
+      '<div class="category-head"><h2>' + category + "</h2>" +
+      '<span class="count">' + demos.length +
+      (demos.length === 1 ? " demo" : " demos") + "</span></div>";
+
+    const grid = document.createElement("div");
+    grid.className = "grid";
+
+    demos.forEach((demo) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "card";
+      card.dataset.index = demo.index;
+      card.innerHTML =
+        '<span class="model">' + demo.model + "</span>" +
+        '<span class="demo">' + demo.name + "</span>" +
+        '<span class="open">Launch demo ' + arrow + "</span>";
+      card.addEventListener("click", () => openViewer(demo.index, card));
+      grid.appendChild(card);
+    });
+
+    section.appendChild(grid);
+    content.appendChild(section);
   });
 
   function openViewer(i, trigger) {
