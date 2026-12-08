@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 Shot Demos</title>
+<style>
+  :root{
+    --bg:#0b0d12;
+    --panel:#141821;
+    --panel-hover:#1b2130;
+    --line:#262d3d;
+    --text:#e8ecf6;
+    --muted:#8b95ab;
+    --accent:#7c9cff;
+    --accent-2:#c084fc;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(124,156,255,.16), transparent 60%),
+      radial-gradient(900px 500px at 90% 0%, rgba(192,132,252,.12), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh;
+  }
+  header{max-width:1180px;margin:0 auto;padding:56px 24px 28px}
+  h1{font-size:clamp(28px,5vw,46px);line-height:1.1;margin:0 0 12px;letter-spacing:-.02em}
+  h1 span{
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .lede{color:var(--muted);max-width:70ch;margin:0;font-size:16px}
+  .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .pill{
+    font-size:12px;color:var(--muted);border:1px solid var(--line);
+    background:rgba(255,255,255,.02);padding:5px 10px;border-radius:999px;
+  }
+  main{max-width:1180px;margin:0 auto;padding:8px 24px 72px}
+  .grid{
+    display:grid;gap:14px;
+    grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+  }
+  .card{
+    appearance:none;text-align:left;cursor:pointer;color:inherit;
+    background:linear-gradient(180deg,rgba(255,255,255,.035),transparent),var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;
+    display:flex;flex-direction:column;gap:14px;min-height:132px;
+    transition:transform .15s ease,border-color .15s ease,background .15s ease;
+    font-family:inherit;
+  }
+  .card:hover{transform:translateY(-2px);border-color:#3b4a6b;background:var(--panel-hover)}
+  .card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .card .model{
+    font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color:var(--accent);letter-spacing:.02em;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .card .demo{
+    font-size:19px;font-weight:650;letter-spacing:-.01em;line-height:1.25;
+    flex:1;
+  }
+  .card .open{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:13px;color:var(--muted);
+  }
+  .card:hover .open{color:var(--text)}
+  .card .open svg{width:14px;height:14px}
+  footer{
+    max-width:1180px;margin:0 auto;padding:0 24px 48px;
+    color:var(--muted);font-size:13px;
+  }
+  footer a{color:var(--accent);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+
+  /* viewer */
+  #viewer{
+    position:fixed;inset:0;z-index:50;display:none;
+    background:rgba(5,7,11,.86);backdrop-filter:blur(6px);
+    padding:clamp(10px,2vw,24px);
+  }
+  #viewer.open{display:flex;flex-direction:column;gap:12px}
+  .viewer-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .viewer-title{
+    font:600 13px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color:var(--text);flex:1;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .viewer-bar a,.viewer-bar button{
+    font:inherit;font-size:13px;color:var(--text);text-decoration:none;
+    background:var(--panel);border:1px solid var(--line);border-radius:9px;
+    padding:8px 13px;cursor:pointer;
+  }
+  .viewer-bar a:hover,.viewer-bar button:hover{border-color:#3b4a6b;background:var(--panel-hover)}
+  #frame-wrap{flex:1;min-height:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000}
+  #frame{width:100%;height:100%;border:0;display:block}
+  @media (max-width:520px){
+    header{padding-top:36px}
+    .viewer-bar .label-hide{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>1 Shot <span>Demos</span></h1>
+  <p class="lede">
+    Demos designed and created by different local-running LLM models on their first try,
+    using the same prompts. Pick one to launch it.
+  </p>
+  <div class="meta">
+    <span class="pill" id="count"></span>
+    <span class="pill">HTML + three.js</span>
+    <span class="pill">single file each</span>
+  </div>
+</header>
+
+<main>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>
+  <a href="https://github.com/h1st0ry3D/1-shot-demos">Source on GitHub</a>
+</footer>
+
+<div id="viewer" role="dialog" aria-modal="true" aria-label="Demo viewer">
+  <div class="viewer-bar">
+    <span class="viewer-title" id="viewer-title"></span>
+    <a id="viewer-newtab" href="#" target="_blank" rel="noopener">Open in new tab</a>
+    <a id="viewer-raw" href="#" target="_blank" rel="noopener" class="label-hide">View source</a>
+    <button id="viewer-close" type="button">Close</button>
+  </div>
+  <div id="frame-wrap"><iframe id="frame" title="Demo" allow="fullscreen"></iframe></div>
+</div>
+
+<script>
+  const DEMOS = [
+    { model: "btl-4-35b",      name: "Pong",              path: "btl-4-35b/pong.html" },
+    { model: "hy4",            name: "Pagoda",            path: "hy4/pagoda.html" },
+    { model: "inkling-2-mini", name: "Pagoda",            path: "inkling-2-mini/pagoda.html" },
+    { model: "inkling-2-mini", name: "Pagoda 2",          path: "inkling-2-mini/pagoda2.html" },
+    { model: "kat2.5",         name: "Pagoda",            path: "kat2.5/pagoda.html" },
+    { model: "ornith-35b",     name: "Pong (v1)",         path: "ornith-35b/v1/pong.html" },
+    { model: "ornith-35b",     name: "Pagoda (v1.5)",     path: "ornith-35b/v1.5/pagoda.html" },
+    { model: "qwen3.6-27b",    name: "Pong",              path: "qwen3.6-27b/pong.html" },
+    { model: "qwen3.6-35b",    name: "Pagoda Voxel",      path: "qwen3.6-35b/pagoda-voxel.html" },
+    { model: "qwen3.6-35b",    name: "Tetris",            path: "qwen3.6-35b/tetris.html" },
+    { model: "qwen3.8-27b",    name: "Pagoda",            path: "qwen3.8-27b/pagoda.html" },
+    { model: "qwen3.8-flash",  name: "Pagoda",            path: "qwen3.8-flash/pagoda.html" },
+    { model: "qwen4-35b",      name: "Pagoda",            path: "qwen4-35b/pagoda.html" },
+    { model: "qwen4-35b",      name: "Pagoda (8GB VRAM)", path: "qwen4-35b/pagoda-8gb-vram.html" },
+    { model: "qwen4-35b",      name: "Strata Pagoda",     path: "qwen4-35b/strata/pagoda.html" }
+  ];
+
+  const grid = document.getElementById("grid");
+  const viewer = document.getElementById("viewer");
+  const frame = document.getElementById("frame");
+  const titleEl = document.getElementById("viewer-title");
+  const newTab = document.getElementById("viewer-newtab");
+  const raw = document.getElementById("viewer-raw");
+  const closeBtn = document.getElementById("viewer-close");
+  const countEl = document.getElementById("count");
+  let lastFocus = null;
+
+  countEl.textContent = DEMOS.length + " demos \u00b7 " +
+    new Set(DEMOS.map(d => d.model)).size + " models";
+
+  const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+  DEMOS.forEach((demo, i) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "card";
+    card.dataset.index = i;
+    card.innerHTML =
+      '<span class="model">' + demo.model + '</span>' +
+      '<span class="demo">' + demo.name + '</span>' +
+      '<span class="open">Launch demo ' + arrow + '</span>';
+    card.addEventListener("click", () => openViewer(i, card));
+    grid.appendChild(card);
+  });
+
+  function openViewer(i, trigger) {
+    const demo = DEMOS[i];
+    lastFocus = trigger || document.activeElement;
+    titleEl.textContent = demo.model + " \u00b7 " + demo.name;
+    newTab.href = demo.path;
+    raw.href = demo.path;
+    frame.src = demo.path;
+    viewer.classList.add("open");
+    document.body.style.overflow = "hidden";
+    closeBtn.focus();
+  }
+
+  function closeViewer() {
+    viewer.classList.remove("open");
+    frame.src = "about:blank";
+    document.body.style.overflow = "";
+    if (lastFocus) lastFocus.focus();
+  }
+
+  closeBtn.addEventListener("click", closeViewer);
+  viewer.addEventListener("click", (e) => { if (e.target === viewer) closeViewer(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && viewer.classList.contains("open")) closeViewer();
+  });
+</script>
+</body>
+</html>
