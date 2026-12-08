@@ -135,23 +135,24 @@
 </div>
 
 <script>
+  // Newest first: sorted by the date each demo was added.
   const DEMOS = [
-    { model: "btl-4-35b",      name: "Pong",              path: "btl-4-35b/pong.html" },
-    { model: "hy4",            name: "Pagoda",            path: "hy4/pagoda.html" },
-    { model: "inkling-2-mini", name: "Pagoda",            path: "inkling-2-mini/pagoda.html" },
-    { model: "inkling-2-mini", name: "Pagoda 2",          path: "inkling-2-mini/pagoda2.html" },
-    { model: "kat2.5",         name: "Pagoda",            path: "kat2.5/pagoda.html" },
-    { model: "ornith-35b",     name: "Pong (v1)",         path: "ornith-35b/v1/pong.html" },
-    { model: "ornith-35b",     name: "Pagoda (v1.5)",     path: "ornith-35b/v1.5/pagoda.html" },
-    { model: "qwen3.6-27b",    name: "Pong",              path: "qwen3.6-27b/pong.html" },
-    { model: "qwen3.6-35b",    name: "Pagoda Voxel",      path: "qwen3.6-35b/pagoda-voxel.html" },
-    { model: "qwen3.6-35b",    name: "Tetris",            path: "qwen3.6-35b/tetris.html" },
-    { model: "qwen3.8-27b",    name: "Pagoda",            path: "qwen3.8-27b/pagoda.html" },
-    { model: "qwen3.8-flash",  name: "Pagoda",            path: "qwen3.8-flash/pagoda.html" },
-    { model: "qwen4-35b",      name: "Pagoda",            path: "qwen4-35b/pagoda.html" },
-    { model: "qwen4-35b",      name: "Pagoda (8GB VRAM)", path: "qwen4-35b/pagoda-8gb-vram.html" },
-    { model: "qwen4-35b",      name: "Strata Pagoda",     path: "qwen4-35b/strata/pagoda.html" }
-  ];
+    { model: "qwen4-35b",      name: "Strata Pagoda",     path: "qwen4-35b/strata/pagoda.html",       date: "2026-12-08" },
+    { model: "qwen4-35b",      name: "Pagoda (8GB VRAM)", path: "qwen4-35b/pagoda-8gb-vram.html",     date: "2026-12-05" },
+    { model: "inkling-2-mini", name: "Pagoda",            path: "inkling-2-mini/pagoda.html",         date: "2026-12-04" },
+    { model: "inkling-2-mini", name: "Pagoda 2",          path: "inkling-2-mini/pagoda2.html",        date: "2026-12-04" },
+    { model: "qwen4-35b",      name: "Pagoda",            path: "qwen4-35b/pagoda.html",              date: "2026-12-04" },
+    { model: "hy4",            name: "Pagoda",            path: "hy4/pagoda.html",                    date: "2026-11-21" },
+    { model: "qwen3.8-flash",  name: "Pagoda",            path: "qwen3.8-flash/pagoda.html",          date: "2026-11-15" },
+    { model: "qwen3.8-27b",    name: "Pagoda",            path: "qwen3.8-27b/pagoda.html",            date: "2026-09-02" },
+    { model: "kat2.5",         name: "Pagoda",            path: "kat2.5/pagoda.html",                 date: "2026-08-19" },
+    { model: "ornith-35b",     name: "Pong (v1)",         path: "ornith-35b/v1/pong.html",            date: "2026-08-19" },
+    { model: "ornith-35b",     name: "Pagoda (v1.5)",     path: "ornith-35b/v1.5/pagoda.html",        date: "2026-08-19" },
+    { model: "qwen3.6-35b",    name: "Tetris",            path: "qwen3.6-35b/tetris.html",            date: "2026-08-14" },
+    { model: "qwen3.6-35b",    name: "Pagoda Voxel",      path: "qwen3.6-35b/pagoda-voxel.html",      date: "2026-08-14" },
+    { model: "qwen3.6-27b",    name: "Pong",              path: "qwen3.6-27b/pong.html",              date: "2026-08-14" },
+    { model: "btl-4-35b",      name: "Pong",              path: "btl-4-35b/pong.html",                date: "2026-08-14" }
+  ].sort((a, b) => b.date.localeCompare(a.date));
 
   const grid = document.getElementById("grid");
   const viewer = document.getElementById("viewer");
