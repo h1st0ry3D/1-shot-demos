@@ -12,8 +12,8 @@
     --line:#262d3d;
     --text:#e8ecf6;
     --muted:#8b95ab;
-    --accent:#7c9cff;
-    --accent-2:#c084fc;
+    --accent:#2dd4bf;
+    --accent-2:#f472b6;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
@@ -28,10 +28,7 @@
   }
   header{max-width:1180px;margin:0 auto;padding:56px 24px 28px}
   h1{font-size:clamp(28px,5vw,46px);line-height:1.1;margin:0 0 12px;letter-spacing:-.02em}
-  h1 span{
-    background:linear-gradient(90deg,var(--accent),var(--accent-2));
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-  }
+  h1 span{color:var(--accent)}
   .lede{color:var(--muted);max-width:70ch;margin:0;font-size:16px}
   .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
   .pill{
@@ -182,21 +179,22 @@
   // Grouped by category; newest first within each category (and for
   // ordering the categories themselves).
   const DEMOS = [
-    { category: "pagoda", model: "qwen4-35b",      name: "Pagoda (gsq-rco-iq3_s)",  path: "pagoda/qwen4-35b/pagoda_gsq-rco-iq3_s.html",      date: "2026-12-08" },
-    { category: "pagoda", model: "qwen4-35b",      name: "Pagoda (ud-iq3_xxs)",     path: "pagoda/qwen4-35b/pagoda_ud-iq3_xxs.html",         date: "2026-12-05" },
-    { category: "pagoda", model: "inkling-2-mini", name: "Pagoda (gsq-rco-iq3_s)",  path: "pagoda/inkling-2-mini/pagoda_gsq-rco-iq3_s.html", date: "2026-12-04" },
-    { category: "pagoda", model: "inkling-2-mini", name: "Pagoda (sq-10)",          path: "pagoda/inkling-2-mini/pagoda_sq-10.html",         date: "2026-12-04" },
-    { category: "pagoda", model: "qwen4-35b",      name: "Pagoda (ud-iq4_xs)",      path: "pagoda/qwen4-35b/pagoda_ud-iq4_xs.html",          date: "2026-12-04" },
-    { category: "pagoda", model: "hy4",            name: "Pagoda",                  path: "pagoda/hy4/pagoda.html",                          date: "2026-11-21" },
-    { category: "pagoda", model: "qwen3.8-flash",  name: "Pagoda",                  path: "pagoda/qwen3.8-flash/pagoda.html",                date: "2026-11-15" },
-    { category: "pagoda", model: "qwen3.8-27b",    name: "Pagoda",                  path: "pagoda/qwen3.8-27b/pagoda.html",                  date: "2026-09-02" },
-    { category: "pagoda", model: "kat2.5",         name: "Pagoda",                  path: "pagoda/kat2.5/pagoda.html",                       date: "2026-08-19" },
-    { category: "pong",   model: "ornith-35b",     name: "Pong",                    path: "pong/ornith-35b/pong.html",                       date: "2026-08-19" },
-    { category: "pagoda", model: "ornith1.5-35b",  name: "Pagoda",                  path: "pagoda/ornith1.5-35b/pagoda.html",                date: "2026-08-19" },
-    { category: "tetris", model: "qwen3.6-35b",    name: "Tetris",                  path: "tetris/qwen3.6-35b/tetris.html",                  date: "2026-08-14" },
-    { category: "pagoda", model: "qwen3.6-35b",    name: "Pagoda",                  path: "pagoda/qwen3.6-35b/pagoda.html",                  date: "2026-08-14" },
-    { category: "pong",   model: "qwen3.6-27b",    name: "Pong",                    path: "pong/qwen3.6-27b/pong.html",                      date: "2026-08-14" },
-    { category: "pong",   model: "btl-4-35b",      name: "Pong",                    path: "pong/btl-4-35b/pong.html",                        date: "2026-08-14" }
+    { category: "Theme Park", model: "qwen4-35b",  name: "Theme Park",              path: "theme-park/qwen4-35b/theme-park_gsq-rco-iq2_s.html", date: "2026-12-15" },
+    { category: "Pagoda", model: "qwen4-35b",      name: "Pagoda",                  path: "pagoda/qwen4-35b/pagoda_gsq-rco-iq3_s.html",      date: "2026-12-08" },
+    { category: "Pagoda", model: "qwen4-35b",      name: "Pagoda",                  path: "pagoda/qwen4-35b/pagoda_ud-iq3_xxs.html",         date: "2026-12-05" },
+    { category: "Pagoda", model: "inkling-2-mini", name: "Pagoda",                  path: "pagoda/inkling-2-mini/pagoda_gsq-rco-iq3_s.html", date: "2026-12-04" },
+    { category: "Pagoda", model: "inkling-2-mini", name: "Pagoda",                  path: "pagoda/inkling-2-mini/pagoda_sq-10.html",         date: "2026-12-04" },
+    { category: "Pagoda", model: "qwen4-35b",      name: "Pagoda",                  path: "pagoda/qwen4-35b/pagoda_ud-iq4_xs.html",          date: "2026-12-04" },
+    { category: "Pagoda", model: "hy4",            name: "Pagoda",                  path: "pagoda/hy4/pagoda.html",                          date: "2026-11-21" },
+    { category: "Pagoda", model: "qwen3.8-flash",  name: "Pagoda",                  path: "pagoda/qwen3.8-flash/pagoda.html",                date: "2026-11-15" },
+    { category: "Pagoda", model: "qwen3.8-27b",    name: "Pagoda",                  path: "pagoda/qwen3.8-27b/pagoda.html",                  date: "2026-09-02" },
+    { category: "Pagoda", model: "kat2.5",         name: "Pagoda",                  path: "pagoda/kat2.5/pagoda.html",                       date: "2026-08-19" },
+    { category: "Pong",   model: "ornith-35b",     name: "Pong",                    path: "pong/ornith-35b/pong.html",                       date: "2026-08-19" },
+    { category: "Pagoda", model: "ornith1.5-35b",  name: "Pagoda",                  path: "pagoda/ornith1.5-35b/pagoda.html",                date: "2026-08-19" },
+    { category: "Tetris", model: "qwen3.6-35b",    name: "Tetris",                  path: "tetris/qwen3.6-35b/tetris.html",                  date: "2026-08-14" },
+    { category: "Pagoda", model: "qwen3.6-35b",    name: "Pagoda",                  path: "pagoda/qwen3.6-35b/pagoda.html",                  date: "2026-08-14" },
+    { category: "Pong",   model: "qwen3.6-27b",    name: "Pong",                    path: "pong/qwen3.6-27b/pong.html",                      date: "2026-08-14" },
+    { category: "Pong",   model: "btl-4-35b",      name: "Pong",                    path: "pong/btl-4-35b/pong.html",                        date: "2026-08-14" }
   ].sort((a, b) => b.date.localeCompare(a.date));
 
   const content = document.getElementById("content");
@@ -226,10 +224,14 @@
   const chev = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
   // "pagoda_ud-iq4_xs.html" -> "ud-iq4_xs"
-  function variantLabel(demo) {
+  function quantLabel(demo) {
     const base = demo.path.split("/").pop().replace(/\.html$/, "");
     const i = base.indexOf("_");
-    return i === -1 ? demo.name : base.slice(i + 1);
+    return i === -1 ? "" : base.slice(i + 1);
+  }
+
+  function variantLabel(demo) {
+    return quantLabel(demo) || demo.name;
   }
 
   function makeCard(demo) {
@@ -315,8 +317,10 @@
 
   function openViewer(i, trigger) {
     const demo = DEMOS[i];
+    const quant = quantLabel(demo);
     lastFocus = trigger || document.activeElement;
-    titleEl.textContent = demo.model + " \u00b7 " + demo.name;
+    titleEl.textContent = demo.model + " \u00b7 " + demo.name +
+      (quant ? " (" + quant + ")" : "");
     newTab.href = demo.path;
     raw.href = "https://github.com/h1st0ry3D/1-shot-demos/blob/main/" + demo.path;
     frame.src = demo.path;
