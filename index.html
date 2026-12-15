@@ -136,6 +136,8 @@
     padding:8px 13px;cursor:pointer;
   }
   .viewer-bar a:hover,.viewer-bar button:hover{border-color:#3b4a6b;background:var(--panel-hover)}
+  .viewer-bar button:disabled{opacity:.45;cursor:default}
+  .viewer-bar button:disabled:hover{border-color:var(--line);background:var(--panel)}
   #frame-wrap{flex:1;min-height:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000}
   #frame{width:100%;height:100%;border:0;display:block}
   @media (max-width:520px){
@@ -168,6 +170,8 @@
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Demo viewer">
   <div class="viewer-bar">
     <span class="viewer-title" id="viewer-title"></span>
+    <button id="viewer-prev" type="button">Previous</button>
+    <button id="viewer-next" type="button">Next</button>
     <a id="viewer-newtab" href="#" target="_blank" rel="noopener">Open in new tab</a>
     <a id="viewer-raw" href="#" target="_blank" rel="noopener" class="label-hide">View source</a>
     <button id="viewer-close" type="button">Close</button>
@@ -206,8 +210,11 @@
   const newTab = document.getElementById("viewer-newtab");
   const raw = document.getElementById("viewer-raw");
   const closeBtn = document.getElementById("viewer-close");
+  const prevBtn = document.getElementById("viewer-prev");
+  const nextBtn = document.getElementById("viewer-next");
   const countEl = document.getElementById("count");
   let lastFocus = null;
+  let currentIndex = -1;
 
   // Group, preserving the newest-first order.
   const groups = new Map();
@@ -316,18 +323,43 @@
     content.appendChild(section);
   });
 
-  function openViewer(i, trigger) {
+  function categoryIndices(category) {
+    return DEMOS
+      .map((demo, i) => (demo.category === category ? i : -1))
+      .filter((i) => i !== -1);
+  }
+
+  function showDemo(i) {
+    currentIndex = i;
     const demo = DEMOS[i];
     const quant = quantLabel(demo);
-    lastFocus = trigger || document.activeElement;
+    const siblings = categoryIndices(demo.category);
+    const pos = siblings.indexOf(i);
+    nextBtn.disabled = pos <= 0;
+    prevBtn.disabled = pos === siblings.length - 1;
     titleEl.textContent = demo.model + " \u00b7 " + demo.name +
       (quant ? " (" + quant + ")" : "");
     newTab.href = demo.path;
     raw.href = "https://github.com/h1st0ry3D/1-shot-demos/blob/main/" + demo.path;
     frame.src = demo.path;
+  }
+
+  function openViewer(i, trigger) {
+    lastFocus = trigger || document.activeElement;
+    showDemo(i);
     viewer.classList.add("open");
     document.body.style.overflow = "hidden";
     closeBtn.focus();
+  }
+
+  function stepDemo(delta) {
+    if (currentIndex === -1) return;
+    const demo = DEMOS[currentIndex];
+    const siblings = categoryIndices(demo.category);
+    const pos = siblings.indexOf(currentIndex);
+    const target = pos + delta;
+    if (target < 0 || target >= siblings.length) return;
+    showDemo(siblings[target]);
   }
 
   function closeViewer() {
@@ -338,6 +370,8 @@
   }
 
   closeBtn.addEventListener("click", closeViewer);
+  prevBtn.addEventListener("click", () => stepDemo(1));
+  nextBtn.addEventListener("click", () => stepDemo(-1));
   viewer.addEventListener("click", (e) => { if (e.target === viewer) closeViewer(); });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && viewer.classList.contains("open")) closeViewer();
